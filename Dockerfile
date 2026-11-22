@@ -1,11 +1,11 @@
 # Build
-FROM oven/bun:1.4.4-alpine AS builder
+FROM oven/bun:1.4.5-alpine AS builder
 WORKDIR /app
 
 # Copy lockfile and manifest
 COPY package.json bun.lock bunfig.toml ./
 
-# Bun 1.4.4: download every dependency into the cache without creating node_modules
+# Bun 1.4.5: download every dependency into the cache without creating node_modules
 RUN bun pm fetch --no-env-file
 
 COPY . .
@@ -17,7 +17,7 @@ RUN bun install --offline --frozen-lockfile --no-env-file
 RUN bun run build
 
 # Final stage
-FROM oven/bun:1.4.4-alpine AS runtime
+FROM oven/bun:1.4.5-alpine AS runtime
 WORKDIR /app
 
 # Copy static output and the lockfile used by `bunx` to resolve the pinned Vite version

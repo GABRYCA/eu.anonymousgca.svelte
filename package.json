@@ -1,10 +1,10 @@
 {
 	"name": "anonymousgca-website",
-	"version": "1.9.9",
+	"version": "1.9.10",
 	"private": true,
-	"packageManager": "bun@1.4.4",
+	"packageManager": "bun@1.4.5",
 	"engines": {
-		"bun": ">=1.4.4"
+		"bun": ">=1.4.5"
 	},
 	"trustedDependencies": [
 		"esbuild"
@@ -16,6 +16,7 @@
 		"preview": "vite preview",
 		"check": "svelte-kit sync && bun --no-env-file check --no-script && svelte-check --tsconfig ./jsconfig.json",
 		"check:types": "bun --no-env-file check --no-script",
+		"audit": "bun audit",
 		"format": "bun fmt --check --changed",
 		"format:write": "bun fmt --changed"
 	},
@@ -29,7 +30,7 @@
 		"@sveltejs/vite-plugin-svelte": "^7.3.1",
 		"bootstrap": "^5.3.9",
 		"super-sitemap": "^2.0.6",
-		"svelte": "^5.58.1",
+		"svelte": "^5.59.1",
 		"svelte-check": "^4.7.8",
 		"svelte-tooltip-gca": "^1.1.0",
 		"vite": "^8.3.8"
