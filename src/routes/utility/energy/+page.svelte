@@ -498,10 +498,9 @@
     <div class="container-xxl mt-4 mt-md-5">
         <section class="page-hero text-center mb-4 mb-md-5"
                  use:scrollAnimation={{ animation: 'fade-up', duration: 350 }}>
-            <h1 class="energy-title page-hero__title mb-3">Energia · Costo</h1>
+            <h1 class="energy-title page-hero__title mb-3">Elettricità</h1>
             <p class="page-hero__lead mx-auto">
-                Costo orario "day-ahead" della componente elettrica in Italia, tramite il Mercato del Giorno Prima
-                (MGP).
+                Costo orario elettricità in Italia, basato su (MGP).
             </p>
             <div class="hero-badges">
 				<span class="source-badge {heroSourceMeta.cls}" role="status">
@@ -510,7 +509,6 @@
 				</span>
                 {#if isTrend && periodStats}
                     <span class="hero-price text-mono">{formatPrice(periodStats.avg, unit)}</span>
-
                     <span class="hero-price-sub">
 						media {range === '12m' ? 'ultimi 12 mesi' : range === '30g' ? 'ultimi 30 giorni' : 'ultimi 7 giorni'}
 					</span>
@@ -970,7 +968,7 @@
                     <div class="col-6 col-lg-3">
                         <div class="stat-card text-center h-100">
                             <div class="stat-value text-mono">{periodStats.countLabel}</div>
-                            <div class="stat-label">Copertura</div>
+                            <div class="stat-label">Range</div>
                             <small class="text-muted">{range === '12m' ? 'medie mensili' : 'medie giornaliere'}</small>
                         </div>
                     </div>
@@ -982,7 +980,7 @@
                 <div class="col-12 col-lg-4" use:scrollAnimation={{ animation: 'fade-up', duration: 350 }}>
                     <div class="card energy-card h-100">
                         <div class="card-header energy-card__head">
-                            <h2 class="h5 mb-0"><i class="fas fa-plug-circle-bolt me-2 text-accent"></i>Quanto mi costa?
+                            <h2 class="h5 mb-0"><i class="fas fa-plug-circle-bolt me-2 text-accent"></i>Calcolatore spesa
                             </h2>
                         </div>
                         <div class="card-body">
