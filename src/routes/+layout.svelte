@@ -158,8 +158,8 @@
 </script>
 
 <svelte:head>
-    <link rel="alternate" type="text/markdown" href="/llms.txt" title="AnonymousGCA - llms.txt"/>
-    <link rel="alternate" type="text/markdown" href="/llms-full.txt" title="AnonymousGCA - Full text"/>
+    <link rel="alternate" type="text/markdown" href="/llms.txt" title="GCA - llms.txt"/>
+    <link rel="alternate" type="text/markdown" href="/llms-full.txt" title="GCA - Full text"/>
     <link rel="sitemap" type="application/xml" href="/sitemap.xml"/>
 </svelte:head>
 
@@ -189,7 +189,7 @@
             <div class="container-xxl">
                 <a class="navbar-brand" href={resolve('/')}>
                     <span class="brand-mark" aria-hidden="true"></span>
-                    <span class="brand-word">AnonymousGCA</span>
+                    <span class="brand-word">GCA</span>
                 </a>
                 <button
                         class="navbar-toggler menu-toggle"
@@ -328,9 +328,9 @@
             <div class="container pt-2">
                 <div class="row justify-content-evenly text-center text-md-start">
                     <div class="col-lg-6 col-md-12 mb-md-0">
-                        <h2 class="h5 footer-heading">AnonymousGCA</h2>
+                        <h2 class="h5 footer-heading">GCA</h2>
                         <p class="footer-copy">
-                            Hi! I'm AnonymousGCA, a full-stack developer with experience on Web and Mobile, and BSc
+                            Hi! I'm GCA, a full-stack developer with experience on Web and Mobile, and BSc
                             graduate in Computer Science.
                         </p>
                     </div>

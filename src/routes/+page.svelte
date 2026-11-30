@@ -13,7 +13,7 @@
             <figure class="portrait-plate">
                 <img
                         src={favicon}
-                        alt="Illustrated portrait of AnonymousGCA"
+                        alt="Illustrated portrait of GCA"
                         width="460"
                         height="460"
                         fetchpriority="high"
@@ -26,7 +26,7 @@
             <h1 class="home-hero__title" id="home-title">
                 <span class="kinetic-line"><span class="kinetic-word" style="--i: 0;">Hi! I'm</span></span>
                 <span class="kinetic-line"><span class="kinetic-word animate-text"
-                                                 style="--i: 1;">AnonymousGCA</span></span>
+                                                 style="--i: 1;">GABRYCA</span></span>
             </h1>
             <p class="home-hero__lead" use:scrollAnimation={{ animation: 'fade-up', duration: 700, delay: 250 }}>
                 BSc graduate in Computer Science with experience on web and mobile development, Full-Stack.
