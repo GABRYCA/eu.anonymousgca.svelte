@@ -1,7 +1,7 @@
 # AnonymousGCA - Official
 
 Full text content of the AnonymousGCA website (https://anonymousgca.eu).
-Site: personal portfolio and public utilities of AnonymousGCA (Gabriele Caretti), full-stack and mobile developer, SvelteKit enthusiast and BSc graduate in Computer Science based in Italy.
+Site: personal portfolio and public utilities of G.C. (AnonymousGCA, GABRYCA, GCA), full-stack and mobile developer, SvelteKit enthusiast and BSc graduate in Computer Science based in Italy.
 
 ---
 
@@ -186,3 +186,24 @@ Public transport commutes from Intra/Laveno (Lake Maggiore) to the University of
 - Venerdì (Friday): https://anonymousgca.eu/insubria/venerdi
 
 Official timetables linked on every day page: the Insubria bus line PDF (uninsubria.it), CTPi Linea C and Linea E, Trenitalia trains and Navigazione Laghi (Lake Maggiore boats).
+
+---
+
+## 10. Privacy Policy - https://anonymousgca.eu/privacy
+
+GDPR notice for a personal portfolio operated from Italy by G.C. (AnonymousGCA, GABRYCA, GCA), contactable at anonymousgca@anonymousgca.eu. Both the Privacy Policy and the Cookie Policy are bilingual: English is the default and an Italian translation is available via a language toggle.
+
+- In brief: no accounts, contact forms, newsletters, advertising networks or analytics; no sale of personal data and no advertising profiles.
+- Data: technical request data (IP, user agent, URL, referrer, timestamps, status, bytes) handled by Cloudflare; email correspondence if you write in; on-device localStorage for the utilities; browser-side price requests to energy-charts.info (official source GME); external links, including affiliate links on a legacy page.
+- Purposes and bases: serving and protecting the site and replying to emails under legitimate interest (Art. 6(1)(f)); remembering tool settings, strictly necessary so no ePrivacy consent is required. No profiling or automated decisions.
+- Recipients: Cloudflare as hosting/CDN processor, with EU–US Data Privacy Framework or Standard Contractual Clauses for transfers; third parties reached by links or browser requests act as independent controllers. No databases or third-party analytics/marketing processors.
+- Retention: Cloudflare logs for the period set by its policy; browser storage until cleared; emails only as long as needed.
+- Rights: access, rectification, erasure, restriction, portability, objection, withdrawal of consent, no solely automated decisions. Requests go to anonymousgca@anonymousgca.eu; complaints go to the Garante per la protezione dei dati personali (garanteprivacy.it) or the visitor's local EU supervisory authority.
+
+---
+
+## 11. Cookie Policy - https://anonymousgca.eu/cookies
+
+Plain-language notice on browser storage. The site's own code sets no cookies and runs no analytics, advertising, A/B testing or social tracking, so no cookie banner is shown. Cloudflare may set a strictly necessary bot-management cookie (for example __cf_bm) when its security features are active; Web Analytics is not enabled.
+
+Strictly necessary localStorage entries, written only when the related tool is opened: `university-exams` (grade simulator entries), `neon-grove-save-v1` (game progress, also clearable with the in-game Erase button), `pun-cache-v1` and `pun-trend-v1-7d`/`pun-trend-v1-30d`/`pun-trend-v1-365d` (cached electricity prices and history), and `pun-unit` (preferred price unit). All stay on the visitor's device, are never sent to the site, and cannot be read by other sites. External links and browser-side energy requests lead to third-party services with their own cookie policies. Storage can be removed from the browser's privacy settings; blocking it stops the tools remembering input but the rest of the site keeps working.

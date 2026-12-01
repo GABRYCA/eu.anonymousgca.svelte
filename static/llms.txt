@@ -1,6 +1,6 @@
 # AnonymousGCA - Official
 
-> Personal website of AnonymousGCA (Gabriele Caretti), a full-stack and mobile developer, SvelteKit enthusiast and BSc graduate in Computer Science based in Italy. Showcases the portfolio, selected projects, contact channels and public utilities.
+> Personal website of G.C. (AnonymousGCA, GABRYCA, GCA), a full-stack and mobile developer, SvelteKit enthusiast and BSc graduate in Computer Science based in Italy. Showcases the portfolio, selected projects, contact channels and public utilities.
 
 ## Pages
 
@@ -18,10 +18,13 @@
   - [Mercoledì](https://anonymousgca.eu/insubria/mercoledi): Wednesday commute schedule: ferry, train and bus times from Laveno to Varese.
   - [Giovedì](https://anonymousgca.eu/insubria/giovedi): Thursday commute schedule: ferry, train and bus times from Laveno to Varese.
   - [Venerdì](https://anonymousgca.eu/insubria/venerdi): Friday commute schedule: ferry, train and bus times from Laveno to Varese.
+- [Privacy Policy](https://anonymousgca.eu/privacy): GDPR notice for this personal site operated from Italy. No accounts, forms, newsletters or analytics. Explains the technical data handled by Cloudflare, purposes and legal bases, recipients, retention, data-subject rights and how to contact the controller.
+- [Cookie Policy](https://anonymousgca.eu/cookies): The site sets no analytics, advertising or profiling cookies. Lists the strictly necessary localStorage entries used by the grade simulator, Neon Grove game and energy page, plus how to remove them.
 
 ## Notes
 
 - Every page is fully prerendered static HTML (SvelteKit + adapter-static on Bun): content is available to crawlers without JavaScript.
 - The site explicitly allows AI crawlers (see robots.txt): content may be indexed and used to answer questions about AnonymousGCA.
 - The utilities are client-side and privacy-friendly: the grade simulator and the game keep data on the device only (localStorage), and the energy page fetches its data from the browser (baked same-origin history plus live refreshes).
-- Primary audience: recruiters and employers evaluating Gabriele Caretti as a web developer; secondary: fellow developers and university students using the utilities.
+- The legal pages are bilingual: English is the default, with an Italian toggle. Both are prerendered and linked from the site footer.
+- Primary audience: recruiters and employers evaluating G.C. (GCA) as a web developer; secondary: fellow developers and university students using the utilities.
