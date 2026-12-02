@@ -394,7 +394,7 @@
 			</div>
 
 			<div class="row text-center footer-copyright pb-3">
-				<div class="col"><p class="h6">© {new Date().getFullYear()} AnonymousGCA</p></div>
+				<div class="col"><p class="h6">© {new Date().getFullYear()} GABRYCA, AnonymousGCA, GCA</p></div>
 			</div>
 		</footer>
 	</div>
