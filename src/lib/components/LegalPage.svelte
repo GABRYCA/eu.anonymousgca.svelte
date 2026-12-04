@@ -117,10 +117,6 @@
 		margin: 0 0 0.85rem;
 	}
 
-	.legal-hero__lead + .legal-hero__lead {
-		margin-top: 0.6rem;
-	}
-
 	.legal-hero__meta {
 		display: flex;
 		flex-wrap: wrap;
