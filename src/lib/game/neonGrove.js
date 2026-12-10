@@ -78,6 +78,17 @@ export function createNeonGrove(onHud = () => {
     let levelBannerTimer = 0;
     /** @type {number} boss charge counter */
     let bossTurns = 0;
+    /** Smooth render position of the player, in tile units. */
+    let renderX = 11;
+    let renderY = 13;
+    let reducedMotion = false;
+    let fxTimer = 0;
+    /** @type {{x:number,y:number}[]} portal tiles of the current level */
+    let portalTiles = [];
+    /** @type {{x:number,y:number,vx:number,vy:number,life:number,max:number,color:string,size:number,grav:number}[]} world space particles (tile pixels) */
+    let particles = [];
+    /** @type {{x:number,y:number,vx:number,vy:number,life:number,max:number,color:string,size:number,grav:number}[]} canvas space particles for battle and end screens */
+    let screenFx = [];
 
     const keys = new Set();
     /** @type {Set<string>} */
@@ -140,6 +151,149 @@ export function createNeonGrove(onHud = () => {
         return LEVELS[levelIndex];
     }
 
+    function snapRenderToPlayer() {
+        renderX = player.x;
+        renderY = player.y;
+    }
+
+    function refreshPortalTiles() {
+        portalTiles = [];
+        const map = currentLevel().map;
+        for (let y = 0; y < MAP_H; y++) {
+            for (let x = 0; x < MAP_W; x++) {
+                if (map[y][x] === T.PORTAL) portalTiles.push({ x, y });
+            }
+        }
+    }
+
+    /**
+     * @param {typeof particles} list
+     * @param {{x:number,y:number,vx:number,vy:number,life:number,max:number,color:string,size:number,grav:number}} p
+     */
+    function pushFx(list, p) {
+        if (reducedMotion) return;
+        list.push(p);
+        if (list.length > 170) list.splice(0, list.length - 170);
+    }
+
+    /**
+     * @param {typeof particles} list
+     * @param {number} x
+     * @param {number} y
+     * @param {string[]} colors
+     * @param {number} count
+     * @param {{speed?:number,life?:number,size?:number,grav?:number}} [opts]
+     */
+    function spawnFx(list, x, y, colors, count, opts = {}) {
+        const { speed = 28, life = 0.6, size = 2, grav = 0 } = opts;
+        for (let i = 0; i < count; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const spd = speed * (0.3 + Math.random() * 0.7);
+            const ttl = life * (0.6 + Math.random() * 0.7);
+            pushFx(list, {
+                x,
+                y,
+                vx: Math.cos(angle) * spd,
+                vy: Math.sin(angle) * spd,
+                life: ttl,
+                max: ttl,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                size: size * (0.7 + Math.random() * 0.6),
+                grav
+            });
+        }
+    }
+
+    /**
+     * @param {number} tx
+     * @param {number} ty
+     * @param {string[]} colors
+     * @param {number} count
+     * @param {{speed?:number,life?:number,size?:number,grav?:number}} [opts]
+     */
+    function burstTile(tx, ty, colors, count, opts = {}) {
+        spawnFx(particles, tx * TILE + TILE / 2, ty * TILE + TILE / 2, colors, count, opts);
+    }
+
+    /** @param {typeof particles} list @param {number} dt */
+    function updateFx(list, dt) {
+        for (let i = list.length - 1; i >= 0; i--) {
+            const p = list[i];
+            p.life -= dt;
+            if (p.life <= 0) {
+                list.splice(i, 1);
+                continue;
+            }
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.vy += p.grav * dt;
+        }
+    }
+
+    /** @param {typeof particles} list */
+    function drawFxList(list) {
+        if (!ctx) return;
+        for (const p of list) {
+            ctx.globalAlpha = Math.max(0, Math.min(1, p.life / p.max));
+            ctx.fillStyle = p.color;
+            ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+        }
+        ctx.globalAlpha = 1;
+    }
+
+    /** Ambient sparkles, portal shimmer and victory confetti. No new copy, only pixels. */
+    function ambientFx() {
+        if (reducedMotion) return;
+        if (mode === 'play') {
+            if (portalTiles.length && Math.random() < 0.65) {
+                const p = portalTiles[Math.floor(Math.random() * portalTiles.length)];
+                const ready = player.shards >= currentLevel().shardsNeeded;
+                spawnFx(
+                    particles,
+                    p.x * TILE + TILE / 2 + (Math.random() * 14 - 7),
+                    p.y * TILE + TILE / 2 + (Math.random() * 10 - 5),
+                    ready ? ['#ffcc00', '#7fb2ff', '#ffffff'] : ['#4c8dff', '#7fb2ff'],
+                    1,
+                    { speed: 7, life: 0.9, size: 1.6, grav: -6 }
+                );
+            }
+            const loot = entities.filter(
+                (e) => !e.taken && (e.kind === 'shard' || e.kind === 'coin' || e.kind === 'heart' || e.kind === 'key')
+            );
+            if (loot.length && Math.random() < 0.45) {
+                const e = loot[Math.floor(Math.random() * loot.length)];
+                const colors =
+                    e.kind === 'shard'
+                        ? ['#7fb2ff', '#ffffff']
+                        : e.kind === 'heart'
+                            ? ['#ff8fa3', '#ffffff']
+                            : ['#ffcc00', '#fff3b0'];
+                spawnFx(particles, e.x * TILE + 8, e.y * TILE + 6, colors, 1, {
+                    speed: 6,
+                    life: 0.7,
+                    size: 1.4,
+                    grav: -8
+                });
+            }
+        }
+        if ((mode === 'win' || mode === 'levelcomplete') && canvas) {
+            for (let i = 0; i < 2; i++) {
+                const ttl = 1.6 + Math.random() * 0.9;
+                pushFx(screenFx, {
+                    x: Math.random() * canvas.width,
+                    y: -6,
+                    vx: Math.random() * 50 - 25,
+                    vy: 55 + Math.random() * 70,
+                    life: ttl,
+                    max: ttl,
+                    color: ['#ffcc00', '#4c8dff', '#7fb2ff', '#ffffff'][Math.floor(Math.random() * 4)],
+                    size: 3 + Math.random() * 3,
+                    grav: 90
+                });
+            }
+        }
+    }
+
     function tileAt(x, y) {
         const map = currentLevel().map;
         if (x < 0 || y < 0 || x >= MAP_W || y >= MAP_H) return T.TREE;
@@ -189,6 +343,10 @@ export function createNeonGrove(onHud = () => {
         quest.talkedToOwl = false;
         quest.complete = false;
         entities = buildEntities(idx);
+        snapRenderToPlayer();
+        particles = [];
+        screenFx = [];
+        refreshPortalTiles();
         dialogue = null;
         shopkeeper = null;
         battle = null;
@@ -313,6 +471,10 @@ export function createNeonGrove(onHud = () => {
             player.x = lv.spawn.x;
             player.y = lv.spawn.y;
         }
+        snapRenderToPlayer();
+        particles = [];
+        screenFx = [];
+        refreshPortalTiles();
         quest.talkedToOwl = !!s.talkedToOwl;
         quest.complete = false;
         dialogue = null;
@@ -387,6 +549,10 @@ export function createNeonGrove(onHud = () => {
         player.dir = 'down';
         player.shards = 0;
         entities = buildEntities(levelIndex);
+        snapRenderToPlayer();
+        particles = [];
+        screenFx = [];
+        refreshPortalTiles();
         dialogue = null;
         shopkeeper = null;
         battle = null;
@@ -405,21 +571,23 @@ export function createNeonGrove(onHud = () => {
 
     // ——— Movement / interaction ———
 
-    function isBlocked(x, y) {
-        if (SOLID.has(tileAt(x, y))) return true;
-        return entities.some(
-            (e) =>
-                e.x === x &&
-                e.y === y &&
+    /** Chests stay solid after opening so the opened sprite can never be walked through. */
+    function blocksMovement(e) {
+        if (e.kind === 'chest') return true;
+        return (
                 !e.taken &&
                 (e.kind === 'npc' ||
                     e.kind === 'shop' ||
                     e.kind === 'slime' ||
                     e.kind === 'wisp' ||
                     e.kind === 'golem' ||
-                    e.kind === 'boss' ||
-                    e.kind === 'chest')
+                e.kind === 'boss')
         );
+    }
+
+    function isBlocked(x, y) {
+        if (SOLID.has(tileAt(x, y))) return true;
+        return entities.some((e) => e.x === x && e.y === y && blocksMovement(e));
     }
 
     function entityAt(x, y) {
@@ -455,6 +623,12 @@ export function createNeonGrove(onHud = () => {
             player.maxHp += 1;
             player.hp = player.maxHp;
             flash = 0.4;
+            burstTile(player.x, player.y, ['#4c8dff', '#7fb2ff', '#ffcc00', '#ffffff'], 18, {
+                speed: 36,
+                life: 0.9,
+                size: 2,
+                grav: -20
+            });
             toast(`Level up! You are now Lv.${player.playerLevel} (HP ${player.maxHp}).`, 2.6);
         }
     }
@@ -489,24 +663,18 @@ export function createNeonGrove(onHud = () => {
 
         if (!isBlocked(nx, ny) && !(nx === player.x && ny === player.y)) {
             // shards, coins, hearts and keys are walkable pickups; everyone else solid
-            const solidEntity = entities.some(
-                (e) =>
-                    e.x === nx &&
-                    e.y === ny &&
-                    !e.taken &&
-                    (e.kind === 'npc' ||
-                        e.kind === 'shop' ||
-                        e.kind === 'slime' ||
-                        e.kind === 'wisp' ||
-                        e.kind === 'golem' ||
-                        e.kind === 'boss' ||
-                        e.kind === 'chest')
-            );
+            const solidEntity = entities.some((e) => e.x === nx && e.y === ny && blocksMovement(e));
             if (!SOLID.has(tileAt(nx, ny)) && !solidEntity) {
                 player.x = nx;
                 player.y = ny;
                 player.stepsRun += 1;
                 moveCooldown = 0.14;
+                spawnFx(particles, nx * TILE + 8, ny * TILE + 13, ['#c4a574', '#a9845a'], 2, {
+                    speed: 9,
+                    life: 0.35,
+                    size: 1.4,
+                    grav: 12
+                });
                 afterStep();
                 persist();
                 notify();
@@ -521,6 +689,12 @@ export function createNeonGrove(onHud = () => {
             player.hp = Math.max(0, player.hp - 1);
             hurtFlash = 0.35;
             flash = 0.2;
+            burstTile(player.x, player.y, ['#ff9e00', '#e63946', '#ffd60a'], 8, {
+                speed: 24,
+                life: 0.55,
+                size: 2,
+                grav: -26
+            });
             if (player.hp <= 0) {
                 battle = null;
                 mode = 'gameover';
@@ -537,24 +711,48 @@ export function createNeonGrove(onHud = () => {
                 here.taken = true;
                 player.shards += 1;
                 const need = currentLevel().shardsNeeded;
+                burstTile(player.x, player.y, ['#4c8dff', '#7fb2ff', '#ffffff'], 12, {
+                    speed: 30,
+                    life: 0.75,
+                    size: 2,
+                    grav: -12
+                });
                 toast(`Source Shard collected! (${player.shards}/${need})`);
                 flash = 0.35;
                 persist();
             } else if (here.kind === 'coin') {
                 here.taken = true;
                 player.coins += 1;
+                burstTile(player.x, player.y, ['#ffcc00', '#fff3b0', '#ffffff'], 8, {
+                    speed: 24,
+                    life: 0.55,
+                    size: 1.8,
+                    grav: -8
+                });
                 toast(`+1 stardust (${player.coins} total).`);
                 persist();
             } else if (here.kind === 'heart') {
                 here.taken = true;
                 player.maxHp += 1;
                 player.hp = Math.min(player.maxHp, player.hp + 2);
+                burstTile(player.x, player.y, ['#e63946', '#ff8fa3', '#ffffff'], 10, {
+                    speed: 26,
+                    life: 0.7,
+                    size: 2,
+                    grav: -14
+                });
                 flash = 0.3;
                 toast(`Heartfruit! Max HP is now ${player.maxHp}.`);
                 persist();
             } else if (here.kind === 'key') {
                 here.taken = true;
                 player.keysHeld += 1;
+                burstTile(player.x, player.y, ['#ffcc00', '#fff3b0', '#ffffff'], 9, {
+                    speed: 26,
+                    life: 0.65,
+                    size: 1.8,
+                    grav: -10
+                });
                 toast(`Brass key acquired (${player.keysHeld}). It hums near locked chests.`);
                 persist();
             }
@@ -574,6 +772,12 @@ export function createNeonGrove(onHud = () => {
     }
 
     function completeLevel() {
+        burstTile(player.x, player.y, ['#4c8dff', '#7fb2ff', '#ffcc00', '#ffffff'], 20, {
+            speed: 40,
+            life: 1,
+            size: 2,
+            grav: -14
+        });
         quest.complete = true;
         unlocked = Math.max(unlocked, Math.min(levelIndex + 1, LEVELS.length - 1));
         if (levelIndex >= LEVELS.length - 1) {
@@ -674,6 +878,12 @@ export function createNeonGrove(onHud = () => {
             target.taken = true;
             player.shards += 1;
             const need = currentLevel().shardsNeeded;
+            burstTile(target.x, target.y, ['#4c8dff', '#7fb2ff', '#ffffff'], 12, {
+                speed: 30,
+                life: 0.75,
+                size: 2,
+                grav: -12
+            });
             toast(`Source Shard collected! (${player.shards}/${need})`);
             flash = 0.35;
             persist();
@@ -708,6 +918,12 @@ export function createNeonGrove(onHud = () => {
                 bits.push(`max HP ${player.maxHp}`);
             }
             if (!bits.length) bits.push('empty… the glitch ate it');
+            burstTile(target.x, target.y, ['#ffcc00', '#ddb892', '#ffffff'], 12, {
+                speed: 28,
+                life: 0.7,
+                size: 2,
+                grav: -16
+            });
             toast(`Chest! ${bits.join(' · ')}.`);
             flash = 0.25;
             persist();
@@ -776,6 +992,7 @@ export function createNeonGrove(onHud = () => {
     // ——— Battle ———
 
     function startBattle(enemy) {
+        screenFx = [];
         battle = {
             enemy,
             log: [`A wild ${enemy.name ?? 'slime'} wiggles closer!`],
@@ -805,10 +1022,21 @@ export function createNeonGrove(onHud = () => {
     function playerAttack() {
         if (!battle || !battle.playerTurn) return;
         // seasoned heroes hit harder: +1 damage from Lv.3, 25% crit
-        const dmg = 1 + (player.playerLevel >= 3 ? 1 : 0) + (Math.random() < 0.25 ? 1 : 0);
+        const crit = Math.random() < 0.25;
+        const dmg = 1 + (player.playerLevel >= 3 ? 1 : 0) + (crit ? 1 : 0);
         battle.enemy.hp = Math.max(0, (battle.enemy.hp ?? 1) - dmg);
         battle.log = [`You bonk for ${dmg}!`, ...battle.log].slice(0, 4);
         battle.anim = 0.25;
+        if (canvas) {
+            spawnFx(
+                screenFx,
+                canvas.width / 2,
+                canvas.height * 0.28,
+                crit ? ['#ffcc00', '#ffffff', '#ffe66d'] : ['#ffffff', '#ffcc00'],
+                crit ? 15 : 9,
+                { speed: crit ? 200 : 135, life: 0.45, size: crit ? 6 : 4, grav: 260 }
+            );
+        }
         battle.playerTurn = false;
         notify();
 
@@ -817,6 +1045,12 @@ export function createNeonGrove(onHud = () => {
                 if (!battle) return;
                 const foe = battle.enemy;
                 foe.taken = true;
+                burstTile(foe.x, foe.y, ['#ffffff', '#ffcc00', '#4c8dff'], 16, {
+                    speed: 34,
+                    life: 0.85,
+                    size: 2,
+                    grav: -10
+                });
                 const extra = rewardFor(foe);
                 toast(`${foe.name ?? 'Slime'} poofs into sparkles! ${extra}`);
                 battle = null;
@@ -841,6 +1075,14 @@ export function createNeonGrove(onHud = () => {
         const heal = SHOP.potionHeal;
         player.hp = Math.min(player.maxHp, player.hp + heal);
         battle.log = [`Potion heals ${heal} HP!`, ...battle.log].slice(0, 4);
+        if (canvas) {
+            spawnFx(screenFx, 120, canvas.height - 144, ['#2ecc71', '#7fb2ff', '#ffffff'], 11, {
+                speed: 75,
+                life: 0.75,
+                size: 4,
+                grav: -95
+            });
+        }
         battle.playerTurn = false;
         notify();
         setTimeout(enemyAttack, 480);
@@ -863,6 +1105,14 @@ export function createNeonGrove(onHud = () => {
         battle.anim = 0.25;
         hurtFlash = 0.3;
         flash = 0.2;
+        if (canvas) {
+            spawnFx(screenFx, 120, canvas.height - 144, ['#e63946', '#ffffff', '#ff8fa3'], 10, {
+                speed: 130,
+                life: 0.45,
+                size: 4,
+                grav: 220
+            });
+        }
         notify();
 
         if (player.hp <= 0) {
@@ -891,10 +1141,35 @@ export function createNeonGrove(onHud = () => {
             toast('You scoot away safely!');
             battle = null;
             mode = 'play';
-            if (player.dir === 'up') player.y = Math.min(MAP_H - 2, player.y + 1);
-            else if (player.dir === 'down') player.y = Math.max(1, player.y - 1);
-            else if (player.dir === 'left') player.x = Math.min(MAP_W - 2, player.x + 1);
-            else player.x = Math.max(1, player.x - 1);
+            const back = {
+                up: { x: 0, y: 1 },
+                down: { x: 0, y: -1 },
+                left: { x: 1, y: 0 },
+                right: { x: -1, y: 0 }
+            }[player.dir];
+            const side = back.x !== 0 ? { x: 0, y: 1 } : { x: 1, y: 0 };
+            const candidates = [
+                { x: player.x + back.x, y: player.y + back.y },
+                { x: player.x + back.x + side.x, y: player.y + back.y + side.y },
+                { x: player.x + back.x - side.x, y: player.y + back.y - side.y },
+                { x: player.x + side.x, y: player.y + side.y },
+                { x: player.x - side.x, y: player.y - side.y },
+                { x: player.x + back.x * 2, y: player.y + back.y * 2 }
+            ];
+            const safe = candidates.find(
+                (c) => c.x >= 0 && c.y >= 0 && c.x < MAP_W && c.y < MAP_H && !isBlocked(c.x, c.y) && tileAt(c.x, c.y) !== T.LAVA
+            );
+            if (safe) {
+                player.x = safe.x;
+                player.y = safe.y;
+                snapRenderToPlayer();
+                burstTile(player.x, player.y, ['#ffffff', '#7fb2ff'], 8, {
+                    speed: 22,
+                    life: 0.5,
+                    size: 1.8,
+                    grav: -6
+                });
+            }
             notify();
         } else {
             battle.log = ['Flee failed!', ...battle.log].slice(0, 4);
@@ -989,12 +1264,19 @@ export function createNeonGrove(onHud = () => {
             }
         }
 
-        const drawList = [...entities.filter((e) => !e.taken), {kind: 'player', x: player.x, y: player.y}];
+        drawFacingIndicator();
+
+        const drawList = [
+            ...entities.filter((e) => !e.taken || e.kind === 'chest'),
+            { kind: 'player', x: Math.round(renderX), y: Math.round(renderY) }
+        ];
         drawList.sort((a, b) => a.y - b.y || a.x - b.x);
         for (const e of drawList) {
-            if (e.kind === 'player') drawPlayer(player.x, player.y);
+            if (e.kind === 'player') drawPlayer(renderX, renderY);
             else drawEntity(/** @type {(typeof entities)[0]} */ (e));
         }
+
+        drawFxList(particles);
 
         if (flash > 0) {
             ctx.fillStyle = `rgba(255,255,255,${Math.min(0.45, flash)})`;
@@ -1018,6 +1300,35 @@ export function createNeonGrove(onHud = () => {
         if (mode === 'gameover') drawEnd(false);
     }
 
+    /** Corner brackets on the faced tile, gold when it can be interacted with. */
+    function drawFacingIndicator() {
+        if (!ctx || mode !== 'play') return;
+        const { x, y } = facingCell();
+        if (x < 0 || y < 0 || x >= MAP_W || y >= MAP_H) return;
+        const target = entityAt(x, y);
+        const active = !!target || tileAt(x, y) === T.PORTAL;
+        const pulse = reducedMotion ? 0.85 : 0.6 + 0.3 * Math.sin(anim * 6);
+        const px = x * TILE;
+        const py = y * TILE;
+        ctx.fillStyle = active ? `rgba(255,204,0,${pulse})` : `rgba(127,178,255,${pulse * 0.75})`;
+        const arm = 4;
+        // four corners
+        ctx.fillRect(px, py, arm, 1);
+        ctx.fillRect(px, py, 1, arm);
+        ctx.fillRect(px + TILE - arm, py, arm, 1);
+        ctx.fillRect(px + TILE - 1, py, 1, arm);
+        ctx.fillRect(px, py + TILE - 1, arm, 1);
+        ctx.fillRect(px, py + TILE - arm, 1, arm);
+        ctx.fillRect(px + TILE - arm, py + TILE - 1, arm, 1);
+        ctx.fillRect(px + TILE - 1, py + TILE - arm, 1, arm);
+        if (target && (target.kind === 'npc' || target.kind === 'shop' || target.kind === 'chest')) {
+            const bobPx = reducedMotion ? 0 : Math.floor(anim * 3) % 2;
+            ctx.fillStyle = '#ffcc00';
+            ctx.fillRect(px + 7, py - 3 + bobPx, 2, 2);
+            ctx.fillRect(px + 8, py - 4 + bobPx, 1, 1);
+        }
+    }
+
     function drawTile(tx, ty, type) {
         if (!ctx) return;
         const x = tx * TILE;
@@ -1034,13 +1345,36 @@ export function createNeonGrove(onHud = () => {
         ) {
             ctx.fillStyle = checker ? COLORS.grassA : COLORS.grassB;
             ctx.fillRect(x, y, TILE, TILE);
+            if (type === T.GRASS && (tx * 5 + ty * 11) % 3 === 0) {
+                ctx.fillStyle = COLORS.treeLeafLite;
+                ctx.fillRect(x + 3 + ((tx + ty) % 7), y + 4 + ((tx * 2) % 8), 1, 2);
+            }
         }
 
         if (type === T.PATH) {
+            // connected paths merge into one road instead of separate crates
+            const joinsPath = (/** @type {number} */ nx, /** @type {number} */ ny) => {
+                const t = tileAt(nx, ny);
+                return t === T.PATH || t === T.PORTAL;
+            };
+            const left = joinsPath(tx - 1, ty);
+            const right = joinsPath(tx + 1, ty);
+            const up = joinsPath(tx, ty - 1);
+            const down = joinsPath(tx, ty + 1);
+            const x0 = x + (left ? 0 : 1);
+            const x1 = x + TILE - (right ? 0 : 1);
+            const y0 = y + (up ? 0 : 1);
+            const y1 = y + TILE - (down ? 0 : 1);
             ctx.fillStyle = COLORS.path;
-            ctx.fillRect(x + 1, y + 1, TILE - 2, TILE - 2);
+            ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+            ctx.fillStyle = 'rgba(255,255,255,0.16)';
+            ctx.fillRect(x + 3, y + 3, 2, 1);
             ctx.fillStyle = COLORS.pathEdge;
-            ctx.fillRect(x + 2, y + TILE - 3, TILE - 4, 1);
+            ctx.fillRect(x + 10, y + 11, 2, 1);
+            if (!down) {
+            ctx.fillStyle = COLORS.pathEdge;
+                ctx.fillRect(x0, y + TILE - 2, x1 - x0, 1);
+            }
         }
 
         if (type === T.FLOWER) {
@@ -1053,71 +1387,143 @@ export function createNeonGrove(onHud = () => {
         }
 
         if (type === T.WATER) {
-            const wave = Math.sin(anim * 3 + tx * 0.7 + ty) > 0;
-            ctx.fillStyle = wave ? COLORS.waterA : COLORS.waterB;
+            ctx.fillStyle = COLORS.waterB;
             ctx.fillRect(x, y, TILE, TILE);
-            ctx.fillStyle = 'rgba(255,255,255,0.25)';
-            ctx.fillRect(x + 2, y + 3 + (wave ? 1 : 0), 4, 1);
+            ctx.fillStyle = COLORS.waterA;
+            if (tileAt(tx, ty - 1) !== T.WATER) ctx.fillRect(x, y, TILE, 1);
+            if (tileAt(tx, ty + 1) !== T.WATER) ctx.fillRect(x, y + TILE - 1, TILE, 1);
+            if (tileAt(tx - 1, ty) !== T.WATER) ctx.fillRect(x, y, 1, TILE);
+            if (tileAt(tx + 1, ty) !== T.WATER) ctx.fillRect(x + TILE - 1, y, 1, TILE);
+            const phase = Math.floor(anim * 2 + tx * 0.9 + ty * 1.7) % 4;
+            ctx.fillStyle = 'rgba(255,255,255,0.28)';
+            if ((tx + ty) % 2 === 0) ctx.fillRect(x + 2 + phase * 2, y + 4 + (phase % 2) * 6, 4, 1);
+            if ((tx * 3 + ty) % 3 === 0) ctx.fillRect(x + 8 - phase, y + 11, 3, 1);
         }
 
         if (type === T.LAVA) {
-            const bubble = Math.sin(anim * 5 + tx * 1.3 + ty * 0.9) > 0;
-            ctx.fillStyle = bubble ? COLORS.lavaA : COLORS.lavaB;
+            ctx.fillStyle = COLORS.lavaB;
             ctx.fillRect(x, y, TILE, TILE);
+            const spots = [
+                [2, 2],
+                [9, 3],
+                [4, 9],
+                [10, 11]
+            ];
+            const slot = (tx * 3 + ty * 5) % 4;
+            const [bx, by] = spots[slot];
+            const [cx2, cy2] = spots[(slot + 2) % 4];
+            const phase = Math.floor(anim * 2 + tx + ty) % 3;
             ctx.fillStyle = COLORS.lavaCrust;
-            ctx.fillRect(x + 2, y + 2, 3, 2);
-            ctx.fillRect(x + 9, y + 8, 4, 2);
-            ctx.fillRect(x + 5, y + 12, 3, 1);
-            ctx.fillStyle = 'rgba(255,255,255,0.35)';
-            ctx.fillRect(x + 11, y + 3, 2, 1);
+            ctx.fillRect(x + bx, y + by, 3, 2);
+            ctx.fillStyle = '#3d060f';
+            ctx.fillRect(x + cx2, y + cy2, 2, 1);
+            if (phase === slot % 3) {
+                ctx.fillStyle = COLORS.lavaA;
+                ctx.fillRect(x + bx, y + by - 1, 3, 2);
+            }
+            ctx.fillStyle = 'rgba(255,255,255,0.4)';
+            ctx.fillRect(x + bx + 1, y + by, 1, 1);
         }
 
         if (type === T.TREE) {
             ctx.fillStyle = checker ? COLORS.grassA : COLORS.grassB;
             ctx.fillRect(x, y, TILE, TILE);
             ctx.fillStyle = COLORS.treeTrunk;
-            ctx.fillRect(x + 7, y + 10, 3, 5);
+            ctx.fillRect(x + 7, y + 11, 3, 4);
             ctx.fillStyle = COLORS.treeLeaf;
-            ctx.fillRect(x + 3, y + 2, 10, 9);
+            ctx.fillRect(x + 5, y + 1, 6, 2);
+            ctx.fillRect(x + 3, y + 3, 10, 3);
+            ctx.fillRect(x + 2, y + 6, 12, 4);
+            ctx.fillRect(x + 3, y + 10, 10, 2);
             ctx.fillStyle = COLORS.treeLeafLite;
-            ctx.fillRect(x + 5, y + 3, 4, 3);
+            ctx.fillRect(x + 4, y + 4, 3, 2);
+            ctx.fillRect(x + 9, y + 7, 3, 1);
+            ctx.fillStyle = '#10281e';
+            ctx.fillRect(x + 11, y + 9, 2, 1);
         }
 
         if (type === T.ROCK) {
             ctx.fillStyle = checker ? COLORS.grassA : COLORS.grassB;
             ctx.fillRect(x, y, TILE, TILE);
             ctx.fillStyle = COLORS.rock;
-            ctx.fillRect(x + 3, y + 6, 10, 7);
+            ctx.fillRect(x + 4, y + 6, 8, 2);
+            ctx.fillRect(x + 3, y + 8, 10, 4);
+            ctx.fillRect(x + 4, y + 12, 8, 2);
             ctx.fillStyle = COLORS.rockLite;
-            ctx.fillRect(x + 4, y + 7, 4, 2);
+            ctx.fillRect(x + 5, y + 7, 4, 1);
+            ctx.fillRect(x + 4, y + 9, 2, 1);
+            ctx.fillStyle = '#343a40';
+            ctx.fillRect(x + 9, y + 10, 2, 1);
+            ctx.fillRect(x + 10, y + 11, 1, 1);
         }
 
         if (type === T.BUSH) {
             ctx.fillStyle = checker ? COLORS.grassA : COLORS.grassB;
             ctx.fillRect(x, y, TILE, TILE);
             ctx.fillStyle = COLORS.bush;
-            ctx.fillRect(x + 2, y + 6, 12, 7);
+            ctx.fillRect(x + 4, y + 5, 4, 3);
+            ctx.fillRect(x + 9, y + 4, 4, 3);
+            ctx.fillRect(x + 3, y + 7, 10, 5);
+            ctx.fillRect(x + 4, y + 12, 8, 2);
             ctx.fillStyle = '#95d5b2';
-            ctx.fillRect(x + 4, y + 7, 3, 2);
+            ctx.fillRect(x + 5, y + 6, 2, 1);
+            ctx.fillRect(x + 10, y + 5, 2, 1);
+            ctx.fillRect(x + 7, y + 9, 2, 1);
+            ctx.fillStyle = COLORS.flower;
+            ctx.fillRect(x + 11, y + 8, 1, 1);
         }
 
         if (type === T.PORTAL) {
             const pulse = 0.5 + 0.5 * Math.sin(anim * 4);
+            const joinsBase = (/** @type {number} */ nx, /** @type {number} */ ny) => {
+                const t = tileAt(nx, ny);
+                return t === T.PATH || t === T.PORTAL || t === T.FLOOR;
+            };
+            const bx0 = x + (joinsBase(tx - 1, ty) ? 0 : 1);
+            const bx1 = x + TILE - (joinsBase(tx + 1, ty) ? 0 : 1);
+            const by0 = y + (joinsBase(tx, ty - 1) ? 0 : 1);
+            const by1 = y + TILE - (joinsBase(tx, ty + 1) ? 0 : 1);
             ctx.fillStyle = COLORS.path;
-            ctx.fillRect(x + 1, y + 1, TILE - 2, TILE - 2);
+            ctx.fillRect(bx0, by0, bx1 - bx0, by1 - by0);
+            ctx.fillStyle = '#0a2a6b';
+            ctx.fillRect(x + 2, y + 2, 12, 12);
             ctx.fillStyle = COLORS.portal;
             ctx.fillRect(x + 3, y + 3, 10, 10);
             ctx.fillStyle = COLORS.portalCore;
             ctx.fillRect(x + 5, y + 5, 6, 6);
             ctx.fillStyle = `rgba(255,255,255,${0.25 + pulse * 0.35})`;
             ctx.fillRect(x + 7, y + 7, 2, 2);
+            const ready = player.shards >= currentLevel().shardsNeeded;
+            ctx.fillStyle = ready ? '#ffcc00' : COLORS.portalCore;
+            for (let i = 0; i < 4; i++) {
+                const angle = anim * 3 + (i * Math.PI) / 2;
+                const ox = Math.round(Math.cos(angle) * 10);
+                const oy = Math.round(Math.sin(angle) * 7);
+                const s = ready ? 2 : 1;
+                ctx.fillRect(x + 8 + ox - Math.floor(s / 2), y + 8 + oy - Math.floor(s / 2), s, s);
+            }
         }
 
         if (type === T.FLOOR) {
-            ctx.fillStyle = COLORS.floor;
+            // connected floor merges into rooms with an outline only on open edges
+            const joinsFloor = (/** @type {number} */ nx, /** @type {number} */ ny) => {
+                const t = tileAt(nx, ny);
+                return t === T.FLOOR || t === T.PORTAL;
+            };
+            ctx.fillStyle = checker ? '#0a2a6b' : '#08235a';
             ctx.fillRect(x, y, TILE, TILE);
-            ctx.fillStyle = '#0a2a6b';
-            ctx.fillRect(x + 1, y + 1, TILE - 2, TILE - 2);
+            ctx.fillStyle = COLORS.floor;
+            if (!joinsFloor(tx, ty - 1)) ctx.fillRect(x, y, TILE, 1);
+            if (!joinsFloor(tx, ty + 1)) ctx.fillRect(x, y + TILE - 1, TILE, 1);
+            if (!joinsFloor(tx - 1, ty)) ctx.fillRect(x, y, 1, TILE);
+            if (!joinsFloor(tx + 1, ty)) ctx.fillRect(x + TILE - 1, y, 1, TILE);
+            if (checker) {
+                ctx.fillStyle = COLORS.floor;
+                ctx.fillRect(x + 2, y + 2, 1, 1);
+            } else {
+                ctx.fillStyle = 'rgba(255,255,255,0.08)';
+                ctx.fillRect(x + 12, y + 12, 1, 1);
+            }
         }
     }
 
@@ -1129,10 +1535,12 @@ export function createNeonGrove(onHud = () => {
 
     function drawPlayer(tx, ty) {
         if (!ctx) return;
-        const bob = mode === 'play' ? Math.floor(anim * 6) % 2 : 0;
-        const px = tx * TILE;
-        const py = ty * TILE - bob;
-        drawShadow(tx * TILE, ty * TILE);
+        const moving = mode === 'play' && (Math.abs(player.x - renderX) > 0.03 || Math.abs(player.y - renderY) > 0.03);
+        const bob = moving ? Math.floor(anim * 10) % 2 : 0;
+        const px = Math.round(tx * TILE);
+        const baseY = Math.round(ty * TILE);
+        const py = baseY - bob;
+        drawShadow(px, baseY);
 
         ctx.fillStyle = P.boots;
         ctx.fillRect(px + 4, py + 12, 3, 2);
@@ -1160,6 +1568,113 @@ export function createNeonGrove(onHud = () => {
             ctx.fillRect(px + 6, py + 4, 1, 1);
             ctx.fillRect(px + 9, py + 4, 1, 1);
         }
+    }
+
+    /**
+     * One enemy painter shared by the world and the battle screen so each foe
+     * keeps its own silhouette in both places.
+     * @param {string} kind
+     * @param {string} color
+     * @param {number} ox
+     * @param {number} oy
+     * @param {number} dy
+     */
+    function paintEnemy(kind, color, ox, oy, dy) {
+        if (!ctx) return;
+        /**
+         * @param {number} x
+         * @param {number} y
+         * @param {number} w
+         * @param {number} h
+         * @param {string} [c]
+         */
+        const rect = (x, y, w, h, c) => {
+            ctx.fillStyle = c ?? color;
+            ctx.fillRect(ox + x, oy + y + dy, w, h);
+        };
+
+        if (kind === 'boss') {
+            rect(2, 6, 12, 8, '#7a0e1e');
+            rect(4, 5, 8, 8);
+            rect(5, 3, 6, 2);
+            rect(3, 6, 2, 3);
+            rect(11, 6, 2, 3);
+            rect(2, 9, 2, 4, '#b51f30');
+            rect(12, 9, 2, 4, '#b51f30');
+            rect(2, 13, 2, 2, '#ffcc00');
+            rect(12, 13, 2, 2, '#ffcc00');
+            rect(4, 0, 2, 3, '#ffcc00');
+            rect(7, 0, 2, 3, '#ffcc00');
+            rect(10, 0, 2, 3, '#ffcc00');
+            rect(4, 2, 8, 1, '#ffcc00');
+            rect(4, 2, 1, 1, '#7fb2ff');
+            rect(7, 2, 1, 1, '#7fb2ff');
+            rect(10, 2, 1, 1, '#7fb2ff');
+            rect(5, 7, 2, 2, '#ffffff');
+            rect(9, 7, 2, 2, '#ffffff');
+            rect(6, 8, 1, 1, '#111111');
+            rect(10, 8, 1, 1, '#111111');
+            rect(6, 9, 4, 1, '#5c0a16');
+            const glow = 0.55 + 0.3 * Math.sin(anim * 6);
+            rect(7, 10, 2, 3, `rgba(127,178,255,${glow})`);
+            rect(7, 11, 1, 1, '#ffffff');
+            return;
+        }
+
+        if (kind === 'wisp') {
+            rect(3, 6, 1, 3);
+            rect(12, 5, 1, 3);
+            rect(6, 2, 4, 3);
+            rect(4, 4, 8, 5);
+            rect(5, 9, 6, 3);
+            rect(6, 12, 4, 2);
+            rect(6, 5, 4, 2, 'rgba(255,255,255,0.45)');
+            rect(5, 6, 2, 2, '#ffffff');
+            rect(9, 6, 2, 2, '#ffffff');
+            rect(6, 7, 1, 1, '#111111');
+            rect(10, 7, 1, 1, '#111111');
+            rect(7, 9, 2, 1, '#0b3d5c');
+            rect(6, 14, 4, 1, 'rgba(76,201,240,0.45)');
+            return;
+        }
+
+        if (kind === 'golem') {
+            const dark = '#5b4128';
+            rect(5, 12, 2, 2, dark);
+            rect(9, 12, 2, 2, dark);
+            rect(4, 14, 3, 1, dark);
+            rect(9, 14, 3, 1, dark);
+            rect(1, 7, 2, 5);
+            rect(13, 7, 2, 5);
+            rect(1, 12, 2, 3, dark);
+            rect(13, 12, 2, 3, dark);
+            rect(1, 8, 1, 2, COLORS.rockLite);
+            rect(14, 8, 1, 2, COLORS.rockLite);
+            rect(4, 7, 8, 5);
+            rect(6, 6, 4, 1, dark);
+            rect(5, 2, 6, 4);
+            rect(5, 2, 6, 1, COLORS.rockLite);
+            rect(6, 3, 1, 2, '#e63946');
+            rect(9, 3, 1, 2, '#e63946');
+            rect(6, 3, 1, 1, '#ffa0ae');
+            rect(9, 3, 1, 1, '#ffa0ae');
+            rect(7, 5, 2, 1, dark);
+            rect(6, 8, 1, 2, dark);
+            rect(10, 9, 2, 1, dark);
+            rect(5, 7, 2, 1, COLORS.rockLite);
+            rect(9, 2, 2, 1, '#52b788');
+            return;
+        }
+
+        // slime
+        rect(3, 6, 10, 8);
+        rect(4, 5, 8, 2);
+        rect(5, 8, 2, 2, '#ffffff');
+        rect(9, 8, 2, 2, '#ffffff');
+        rect(6, 9, 1, 1, '#111111');
+        rect(10, 9, 1, 1, '#111111');
+        rect(7, 11, 2, 1, 'rgba(17,17,17,0.55)');
+        rect(4, 7, 3, 1, 'rgba(255,255,255,0.35)');
     }
 
     /** @param {(typeof entities)[0]} e */
@@ -1206,19 +1721,40 @@ export function createNeonGrove(onHud = () => {
         if (e.kind === 'key') {
             drawShadow(px, py);
             ctx.fillStyle = '#ffcc00';
-            ctx.fillRect(px + 5, py + 5 - bob, 4, 4);
-            ctx.fillRect(px + 8, py + 8 - bob, 2, 5);
-            ctx.fillRect(px + 8, py + 10 - bob, 3, 1);
-            ctx.fillRect(px + 8, py + 12 - bob, 3, 1);
+            ctx.fillRect(px + 5, py + 5 - bob, 4, 1);
+            ctx.fillRect(px + 5, py + 8 - bob, 4, 1);
+            ctx.fillRect(px + 5, py + 6 - bob, 1, 2);
+            ctx.fillRect(px + 8, py + 6 - bob, 1, 2);
+            ctx.fillRect(px + 9, py + 9 - bob, 1, 5);
+            ctx.fillRect(px + 10, py + 11 - bob, 2, 1);
+            ctx.fillRect(px + 10, py + 13 - bob, 2, 1);
+            ctx.fillStyle = '#fff3b0';
+            ctx.fillRect(px + 6, py + 5 - bob, 1, 1);
             return;
         }
 
         if (e.kind === 'chest') {
             drawShadow(px, py);
             const body = e.locked ? '#8a6d3b' : '#b08968';
+            const lid = e.locked ? '#c9a227' : '#ddb892';
+            if (e.taken) {
+                // opened chests stay in the world with the lid thrown up
+                ctx.fillStyle = lid;
+                ctx.fillRect(px + 3, py + 2, 10, 3);
+                ctx.fillStyle = '#241407';
+                ctx.fillRect(px + 4, py + 7, 8, 2);
+                ctx.fillStyle = body;
+                ctx.fillRect(px + 3, py + 9, 10, 5);
+                ctx.fillStyle = '#ffd60a';
+                ctx.fillRect(px + 7, py + 6, 2, 2);
+                ctx.fillStyle = 'rgba(0,0,0,0.25)';
+                ctx.fillRect(px + 5, py + 9, 1, 5);
+                ctx.fillRect(px + 10, py + 9, 1, 5);
+                return;
+            }
             ctx.fillStyle = body;
             ctx.fillRect(px + 3, py + 7, 10, 7);
-            ctx.fillStyle = e.locked ? '#c9a227' : '#ddb892';
+            ctx.fillStyle = lid;
             ctx.fillRect(px + 3, py + 5, 10, 3);
             ctx.fillStyle = '#ffd60a';
             ctx.fillRect(px + 7, py + 8, 2, 3);
@@ -1233,65 +1769,7 @@ export function createNeonGrove(onHud = () => {
             drawShadow(px, py);
             const jiggle = Math.floor(anim * 5 + e.y) % 2;
             const tune = ENEMIES[/** @type {keyof typeof ENEMIES} */ (e.enemyKind ?? 'slime')];
-            const color = tune?.color ?? '#ffcc00';
-            if (e.kind === 'boss') {
-                ctx.fillStyle = color;
-                ctx.fillRect(px + 2, py + 4 + jiggle, 12, 9);
-                ctx.fillRect(px + 3, py + 3 + jiggle, 10, 2);
-                ctx.fillStyle = '#fff';
-                ctx.fillRect(px + 4, py + 6 + jiggle, 3, 3);
-                ctx.fillRect(px + 9, py + 6 + jiggle, 3, 3);
-                ctx.fillStyle = '#111';
-                ctx.fillRect(px + 5, py + 7 + jiggle, 1, 2);
-                ctx.fillRect(px + 10, py + 7 + jiggle, 1, 2);
-                // crown
-                ctx.fillStyle = '#ffcc00';
-                ctx.fillRect(px + 3, py + 0 + jiggle, 2, 3);
-                ctx.fillRect(px + 7, py + 0 + jiggle, 2, 3);
-                ctx.fillRect(px + 11, py + 0 + jiggle, 2, 3);
-                ctx.fillRect(px + 3, py + 2 + jiggle, 10, 1);
-                // shard glow in chest
-                const glow = 0.4 + 0.4 * Math.sin(anim * 6);
-                ctx.fillStyle = `rgba(127,178,255,${glow})`;
-                ctx.fillRect(px + 7, py + 9 + jiggle, 2, 2);
-                return;
-            }
-            if (e.kind === 'wisp') {
-                const hover = Math.sin(anim * 4 + e.x) > 0 ? -1 : 0;
-                ctx.fillStyle = color;
-                ctx.fillRect(px + 4, py + 5 + hover, 8, 7);
-                ctx.fillRect(px + 5, py + 4 + hover, 6, 2);
-                ctx.fillStyle = '#fff';
-                ctx.fillRect(px + 6, py + 7 + hover, 2, 2);
-                ctx.fillRect(px + 9, py + 7 + hover, 1, 1);
-                ctx.fillStyle = '#111';
-                ctx.fillRect(px + 6, py + 8 + hover, 2, 1);
-                ctx.fillStyle = 'rgba(76,201,240,0.4)';
-                ctx.fillRect(px + 6, py + 12, 4, 1);
-                return;
-            }
-            if (e.kind === 'golem') {
-                ctx.fillStyle = color;
-                ctx.fillRect(px + 3, py + 5 + jiggle, 10, 8);
-                ctx.fillRect(px + 4, py + 3 + jiggle, 8, 3);
-                ctx.fillStyle = COLORS.rockLite;
-                ctx.fillRect(px + 4, py + 6 + jiggle, 4, 2);
-                ctx.fillStyle = '#e63946';
-                ctx.fillRect(px + 5, py + 8 + jiggle, 2, 2);
-                ctx.fillRect(px + 9, py + 8 + jiggle, 2, 2);
-                return;
-            }
-            ctx.fillStyle = color;
-            ctx.fillRect(px + 3, py + 6 + jiggle, 10, 8);
-            ctx.fillRect(px + 4, py + 5 + jiggle, 8, 2);
-            ctx.fillStyle = '#fff';
-            ctx.fillRect(px + 5, py + 8 + jiggle, 2, 2);
-            ctx.fillRect(px + 9, py + 8 + jiggle, 2, 2);
-            ctx.fillStyle = '#111';
-            ctx.fillRect(px + 6, py + 9 + jiggle, 1, 1);
-            ctx.fillRect(px + 10, py + 9 + jiggle, 1, 1);
-            ctx.fillStyle = 'rgba(255,255,255,0.35)';
-            ctx.fillRect(px + 4, py + 7 + jiggle, 3, 1);
+            paintEnemy(e.kind, tune?.color ?? '#ffcc00', px, py, jiggle);
             return;
         }
 
@@ -1313,27 +1791,72 @@ export function createNeonGrove(onHud = () => {
                 ctx.fillStyle = P.hat;
                 ctx.fillRect(px + 6, py + 3 + bob, 4, 2);
             } else if (e.name === 'Marrow') {
-                // hooded merchant
+                // hooded merchant: staff, shadowed face, gold eyes, small clasp
+                ctx.fillStyle = '#8a6d3b';
+                ctx.fillRect(px + 13, py + 4 + bob, 1, 10);
+                ctx.fillStyle = '#4c8dff';
+                ctx.fillRect(px + 12, py + 1 + bob, 3, 2);
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(px + 13, py + 1 + bob, 1, 1);
                 ctx.fillStyle = '#5e548e';
-                ctx.fillRect(px + 4, py + 4 + bob, 8, 4);
-                ctx.fillRect(px + 3, py + 7 + bob, 10, 7);
+                ctx.fillRect(px + 7, py + 2 + bob, 3, 2);
+                ctx.fillRect(px + 5, py + 4 + bob, 6, 2);
+                ctx.fillRect(px + 4, py + 6 + bob, 8, 3);
+                ctx.fillRect(px + 3, py + 9 + bob, 10, 4);
+                ctx.fillStyle = '#4a4370';
+                ctx.fillRect(px + 4, py + 13 + bob, 8, 1);
+                ctx.fillStyle = '#16121f';
+                ctx.fillRect(px + 6, py + 6 + bob, 4, 3);
                 ctx.fillStyle = '#ffcc00';
-                ctx.fillRect(px + 6, py + 8 + bob, 4, 4);
-                ctx.fillStyle = '#222';
-                ctx.fillRect(px + 6, py + 5 + bob, 1, 1);
-                ctx.fillRect(px + 9, py + 5 + bob, 1, 1);
-                ctx.fillStyle = '#9f86c0';
-                ctx.fillRect(px + 12, py + 9 + bob, 2, 4);
+                ctx.fillRect(px + 6, py + 7 + bob, 1, 1);
+                ctx.fillRect(px + 9, py + 7 + bob, 1, 1);
+                ctx.fillRect(px + 7, py + 9 + bob, 2, 2);
+                ctx.fillStyle = '#38304f';
+                ctx.fillRect(px + 4, py + 11 + bob, 8, 1);
+                ctx.fillStyle = '#8a6d3b';
+                ctx.fillRect(px + 2, py + 10 + bob, 3, 3);
+                ctx.fillStyle = '#6f4518';
+                ctx.fillRect(px + 2, py + 10 + bob, 3, 1);
+                ctx.fillStyle = P.skin;
+                ctx.fillRect(px + 13, py + 8 + bob, 1, 2);
+                ctx.fillStyle = '#241a12';
+                ctx.fillRect(px + 5, py + 14 + bob, 2, 1);
+                ctx.fillRect(px + 9, py + 14 + bob, 2, 1);
             } else if (e.name === 'Sage Root') {
+                // tree elder: leafy canopy, tan face, tapered beard, branch arms, root feet
+                ctx.fillStyle = '#7a4a21';
+                ctx.fillRect(px + 5, py + 8 + bob, 6, 5);
+                ctx.fillRect(px + 2, py + 8 + bob, 3, 1);
+                ctx.fillRect(px + 11, py + 8 + bob, 3, 1);
+                ctx.fillStyle = '#6f4518';
+                ctx.fillRect(px + 3, py + 13 + bob, 4, 2);
+                ctx.fillRect(px + 9, py + 13 + bob, 4, 2);
+                ctx.fillRect(px + 7, py + 13 + bob, 2, 1);
                 ctx.fillStyle = '#2d6a4f';
-                ctx.fillRect(px + 4, py + 6 + bob, 8, 8);
+                ctx.fillRect(px + 1, py + 7 + bob, 2, 2);
+                ctx.fillRect(px + 13, py + 7 + bob, 2, 2);
+                ctx.fillStyle = '#1b4332';
+                ctx.fillRect(px + 3, py + 2 + bob, 10, 3);
+                ctx.fillRect(px + 2, py + 5 + bob, 12, 1);
+                ctx.fillStyle = '#2d6a4f';
+                ctx.fillRect(px + 4, py + 3 + bob, 3, 1);
+                ctx.fillRect(px + 10, py + 4 + bob, 2, 1);
                 ctx.fillStyle = '#95d5b2';
-                ctx.fillRect(px + 5, py + 4 + bob, 6, 4);
-                ctx.fillStyle = '#222';
+                ctx.fillRect(px + 7, py + 0 + bob, 1, 1);
+                ctx.fillRect(px + 6, py + 1 + bob, 2, 1);
+                ctx.fillRect(px + 8, py + 1 + bob, 2, 1);
+                ctx.fillStyle = '#d4a373';
+                ctx.fillRect(px + 6, py + 5 + bob, 4, 3);
+                ctx.fillRect(px + 11, py + 3 + bob, 1, 1);
+                ctx.fillStyle = '#222222';
                 ctx.fillRect(px + 6, py + 6 + bob, 1, 1);
                 ctx.fillRect(px + 9, py + 6 + bob, 1, 1);
-                ctx.fillStyle = '#d8f3dc';
+                ctx.fillStyle = '#faedcd';
+                ctx.fillRect(px + 6, py + 8 + bob, 4, 2);
                 ctx.fillRect(px + 7, py + 10 + bob, 2, 3);
+                ctx.fillStyle = '#4a2c12';
+                ctx.fillRect(px + 5, py + 9 + bob, 1, 3);
+                ctx.fillRect(px + 10, py + 10 + bob, 1, 2);
             } else {
                 // fox
                 ctx.fillStyle = '#f4a261';
@@ -1359,8 +1882,13 @@ export function createNeonGrove(onHud = () => {
             roundRect(ctx, 16, canvas.height - 52, canvas.width - 32, 36, 8);
             ctx.fill();
             ctx.fillStyle = '#f4f1e9';
-            ctx.font = '600 14px Roboto, system-ui, sans-serif';
             ctx.textAlign = 'center';
+            let toastSize = 14;
+            ctx.font = `600 ${toastSize}px Roboto, system-ui, sans-serif`;
+            while (toastSize > 9 && ctx.measureText(message).width > canvas.width - 56) {
+                toastSize -= 1;
+                ctx.font = `600 ${toastSize}px Roboto, system-ui, sans-serif`;
+            }
             ctx.fillText(message, canvas.width / 2, canvas.height - 28);
         }
     }
@@ -1522,26 +2050,14 @@ export function createNeonGrove(onHud = () => {
 
         ctx.save();
         ctx.translate(canvas.width / 2 + shake, canvas.height * 0.28);
-        const big = battle.enemy.kind === 'boss' ? 7 : 6;
+        const big = battle.enemy.kind === 'boss' ? 6 : 5;
         ctx.scale(big, big);
         const enemy = battle.enemy;
         const tune = ENEMIES[/** @type {keyof typeof ENEMIES} */ (enemy.enemyKind ?? 'slime')];
-        ctx.fillStyle = tune?.color ?? '#ffcc00';
-        ctx.fillRect(-5, -2, 10, 8);
-        ctx.fillRect(-4, -3, 8, 2);
-        ctx.fillStyle = '#fff';
-        ctx.fillRect(-3, 0, 2, 2);
-        ctx.fillRect(1, 0, 2, 2);
-        ctx.fillStyle = '#111';
-        ctx.fillRect(-2, 1, 1, 1);
-        ctx.fillRect(2, 1, 1, 1);
-        if (enemy.kind === 'boss') {
-            ctx.fillStyle = '#ffcc00';
-            ctx.fillRect(-4, -5, 2, 2);
-            ctx.fillRect(-1, -5, 2, 2);
-            ctx.fillRect(2, -5, 2, 2);
-        }
+        const flashing = battle.anim > 0.14;
+        paintEnemy(enemy.kind, flashing ? '#ffffff' : (tune?.color ?? '#ffcc00'), -8, -8, Math.round(Math.sin(anim * 4)));
         ctx.restore();
+        drawFxList(screenFx);
 
         ctx.textAlign = 'center';
         ctx.fillStyle = '#fff';
@@ -1579,6 +2095,7 @@ export function createNeonGrove(onHud = () => {
         const next = LEVELS[levelIndex + 1];
         ctx.fillStyle = 'rgba(4,6,10,0.8)';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
+        drawFxList(screenFx);
         ctx.textAlign = 'center';
         ctx.fillStyle = '#4c8dff';
         ctx.font = '700 30px Roboto, system-ui, sans-serif';
@@ -1605,6 +2122,7 @@ export function createNeonGrove(onHud = () => {
         if (!ctx || !canvas) return;
         ctx.fillStyle = 'rgba(4,6,10,0.8)';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
+        drawFxList(screenFx);
         ctx.textAlign = 'center';
         ctx.fillStyle = won ? '#4c8dff' : '#ffcc00';
         ctx.font = '700 32px Roboto, system-ui, sans-serif';
@@ -1711,6 +2229,19 @@ export function createNeonGrove(onHud = () => {
         }
         if (battle && battle.anim > 0) battle.anim -= dt;
 
+        updateFx(particles, dt);
+        updateFx(screenFx, dt);
+        fxTimer += dt;
+        if (fxTimer > 0.16) {
+            fxTimer = 0;
+            ambientFx();
+        }
+        const chase = 7 * dt;
+        renderX += Math.max(-chase, Math.min(chase, player.x - renderX));
+        renderY += Math.max(-chase, Math.min(chase, player.y - renderY));
+        if (Math.abs(player.x - renderX) < 0.002) renderX = player.x;
+        if (Math.abs(player.y - renderY) < 0.002) renderY = player.y;
+
         processHeldMovement(dt);
         draw();
         raf = requestAnimationFrame(tick);
@@ -1735,6 +2266,12 @@ export function createNeonGrove(onHud = () => {
         const lv0 = LEVELS[0];
         player.x = lv0.spawn.x;
         player.y = lv0.spawn.y;
+        snapRenderToPlayer();
+        refreshPortalTiles();
+        reducedMotion =
+            typeof window !== 'undefined' &&
+            typeof window.matchMedia === 'function' &&
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         running = true;
         last = performance.now();
         window.addEventListener('keydown', onKeyDown, {passive: false});

@@ -462,7 +462,7 @@
 					{:else if mode === 'win' || mode === 'gameover'}
 						Menu
 					{:else if inBattle}
-						Info
+						Attack
 					{:else}
 						Action
 					{/if}

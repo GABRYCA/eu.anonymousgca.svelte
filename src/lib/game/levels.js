@@ -69,7 +69,7 @@ export function validateMap(map) {
             if (map[y][x] === T.PORTAL) portals += 1;
         }
     }
-    if (portals < 1) problems.push('map has no portal tile');
+    if (portals !== 1) problems.push(`expected exactly 1 portal tile, got ${portals}`);
     return problems;
 }
 
@@ -128,7 +128,7 @@ export const SHOP = {
 const MAP1 = [
     [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
     [4, 0, 0, 2, 0, 0, 0, 4, 0, 0, 1, 1, 1, 0, 0, 2, 0, 0, 0, 2, 0, 4],
-    [4, 0, 5, 0, 0, 4, 0, 0, 0, 1, 1, 8, 1, 1, 0, 0, 4, 0, 5, 0, 0, 4],
+    [4, 0, 5, 0, 0, 4, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 4, 0, 5, 0, 0, 4],
     [4, 2, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 2, 4],
     [4, 0, 0, 1, 1, 0, 0, 2, 0, 0, 0, 3, 3, 0, 1, 1, 1, 0, 6, 0, 0, 4],
     [4, 0, 4, 1, 0, 0, 3, 3, 3, 0, 0, 3, 3, 0, 0, 0, 1, 0, 0, 0, 4, 4],
@@ -175,7 +175,7 @@ const MAP3_ROWS = [
     '#.L.H..H..HHH.H...oL.#',
     '#.*.oH..H.....H...o..#',
     '#...oH..HHHHHHH...o..#',
-    '#.B.o...o..R..R..Oo..#',
+    '#.B.o...o..R..R...o..#',
     '#...o...o...ooooooo..#',
     '#.*.o.#.o....*......*#',
     '#...o...o.R....R.....#',
@@ -309,7 +309,7 @@ export const LEVELS = [
                 ]
             },
             {x: 2, y: 1, kind: 'shard'},
-            {x: 19, y: 3, kind: 'shard'},
+            {x: 19, y: 2, kind: 'shard'},
             {x: 5, y: 9, kind: 'shard'},
             {x: 17, y: 12, kind: 'shard'},
             {x: 14, y: 1, kind: 'coin'},
@@ -369,6 +369,16 @@ export function validateLevels() {
                 problems.push(`[${lv.id}] ${e.kind} "${e.name ?? ''}" at (${e.x},${e.y}) unreachable`);
             }
         }
+        // nothing may sit on lava, and no two entities may share a tile
+        const occupied = new Set();
+        for (const e of lv.entities) {
+            const key = `${e.x},${e.y}`;
+            if (at(e.x, e.y) === T.LAVA)
+                problems.push(`[${lv.id}] ${e.kind} "${e.name ?? ''}" at (${e.x},${e.y}) sits on lava`);
+            if (occupied.has(key)) problems.push(`[${lv.id}] two entities share tile (${e.x},${e.y})`);
+            occupied.add(key);
+        }
+        if (at(lv.spawn.x, lv.spawn.y) === T.LAVA) problems.push(`[${lv.id}] spawn sits on lava`);
         // enemy stat sanity
         for (const e of lv.entities) {
             if (
