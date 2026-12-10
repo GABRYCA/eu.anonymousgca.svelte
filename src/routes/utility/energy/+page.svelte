@@ -278,7 +278,19 @@
             hoverIndex = null;
         }
         try {
-            const res = await fetchPunWindow(bakedUrl);
+            const res = await fetchPunWindow(bakedUrl, {
+                force: manual,
+                onPaint: (/** @type {{ days: { date: string, hourly: (number|null)[], avg: number|null, min: number|null, max: number|null, minHour: number, maxHour: number }[], source: 'cache', fetchedAt: number }} */ p) => {
+                    if (manual || (source !== 'sample' && source !== 'loading')) return;
+                    days = p.days;
+                    source = p.source;
+                    fetchedAt = p.fetchedAt;
+                    note = '';
+                    if (!selectedDate || !days.some((d) => d.date === selectedDate)) {
+                        selectedDate = days.some((d) => d.date === nowKey) ? nowKey : (days[days.length - 1]?.date ?? null);
+                    }
+                }
+            });
             days = res.days;
             source = res.source;
             fetchedAt = res.fetchedAt;
@@ -297,15 +309,28 @@
         }
     }
 
-    /** Load the daily trend for the active range (cache-first, then network). */
-    async function loadTrend() {
+    /**
+     * Load the daily trend for the active range (cache-first, then network).
+     * @param {boolean} [force]
+     */
+    async function loadTrend(force = false) {
         if (!browser || trendLoading || range === '3g') return;
         const span = needSpan;
         const spanDays = needDays;
         trendLoading = true;
         if (trendSpan !== span) trendHover = null;
         try {
-            const res = await fetchTrendDaily(spanDays, bakedUrl);
+            const res = await fetchTrendDaily(spanDays, bakedUrl, {
+                force,
+                onPaint: (/** @type {{ days: { date: string, hourly: (number|null)[], avg: number|null, min: number|null, max: number|null, minHour: number, maxHour: number }[], source: 'cache', fetchedAt: number }} */ p) => {
+                    if (force || needSpan !== span || trendSpan === span || trend.length !== 0) return;
+                    trend = p.days;
+                    trendSpan = span;
+                    trendSource = p.source;
+                    trendFetchedAt = p.fetchedAt;
+                    trendNote = '';
+                }
+            });
             // The user may have switched range mid-flight — only paint if fresh.
             if (needSpan !== span) return;
             trend = res.days;
@@ -625,7 +650,7 @@
                         <button
                                 type="button"
                                 class="btn-refresh"
-                                onclick={() => loadTrend()}
+                                onclick={() => loadTrend(true)}
                                 disabled={trendLoading}
                                 aria-live="polite"
                         >

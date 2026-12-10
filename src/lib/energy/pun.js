@@ -7,13 +7,15 @@
  * the official API needs credentials, so prices come from the no-key
  * Fraunhofer ISE Energy-Charts API (bidding zone IT-North, CC BY 4.0).
  *
- * Architecture (Sep 2026): history is BAKED at build time by
- * scripts/fetch-energy-history.mjs into static/data/energy-history.json
+ * Architecture (Sep 2026, revised Dec 2026): history is BAKED at build time
+ * by scripts/fetch-energy-history.mjs into static/data/energy-history.json
  * (same-origin, silent, zero console spam — past day-ahead prices are
- * immutable). Only the last ~3 days are revalidated live through a short
- * list of verified CORS mirrors (single race, losers aborted, 10s budget),
- * then merged over the bake. localStorage caches and a bundled sample shape
- * remain as deeper fallbacks, in that order.
+ * immutable) and painted instantly. Only the last ~3 days are revalidated
+ * live, in the browser, through a short list of CORS mirrors tried one at a
+ * time (sequential waterfall with per-mirror throttle cooldowns — see
+ * MIRRORS below for why racing them was the bug), then merged over the
+ * bake. localStorage caches and a bundled sample shape remain as deeper
+ * fallbacks, in that order.
  *
  * True PUN (the national purchase-weighted average) is NOT available on any
  * no-key API — the page labels the series honestly as "Zona Nord (proxy PUN)".
@@ -34,24 +36,73 @@ export const trendCacheKey = (/** @type {string} */ span) => `pun-trend-v1-${spa
 export const TREND_SPANS = ['7d', '30d', '365d'];
 /** Range presets exposed to the /energy page (days back from today). */
 export const RANGE_DAYS = {'7g': 7, '30g': 30, '12m': 365};
-/** The tiny v1 live payload (3 days ≈ 6 KB); 15s still bounds the spinner. */
-const LIVE_TIMEOUT_MS = 15000;
+/**
+ * Live-overlay budget: one shared fetch (see fetchLiveOverlay) serving every
+ * view, reused for 15 min (matches the page's auto-refresh cadence), with a
+ * 10s cap per mirror attempt. The baked history paints instantly underneath,
+ * so a slow overlay never blocks the chart.
+ */
+const LIVE_REUSE_MS = 15 * 60 * 1000;
+const MIRROR_TIMEOUT_MS = 10000;
+/** Stop starting new mirror attempts after this; a throttled retry (pass 2) may still follow. */
+const LIVE_BUDGET_MS = 45000;
 const V1_BASE = 'https://api.energy-charts.info/price';
+
+/**
+ * Unwrap a Jina Reader response: the upstream JSON body sits after the
+ * "Markdown Content:" marker (verified Dec 2026). Falls back to slicing at
+ * the first `{` so a wrapper change degrades to a parse failure, not a crash.
+ * @param {string} text
+ */
+function parseJinaReader(text) {
+    const marker = 'Markdown Content:';
+    const at = text.indexOf(marker);
+    const body = (at >= 0 ? text.slice(at + marker.length) : text).trim();
+    const start = body.indexOf('{');
+    return JSON.parse(start >= 0 ? body.slice(start) : body);
+}
+
 /**
  * CORS mirrors for the tiny live revalidation (last ~3 days only — history
  * ships baked with the site, see scripts/fetch-energy-history.mjs).
  *
- * Verified Sep 2026 from a real browser network: corsproxy.io answers 401
- * (API key required), isomorphic-git 403, api.cors.lol and the Cloudflare
- * demo worker are chronically 429, codetabs flaps 503. Only allorigins is
- * consistently usable, with codetabs as backup — so the list stays short on
- * purpose: every extra mirror is one more failed request spamming the
- * visitor's console and one more hammer on shared rate budgets.
+ * Root cause of the old "live fetch almost always fails" (measured live,
+ * Dec 2026): api.energy-charts.info throttles per client IP — three rapid
+ * requests pass, then HTTP 429 with `Retry-After: ~29` for ~30s. Every
+ * public proxy egresses from a small shared IP pool, so by the time a
+ * visitor arrives that pool's budget is usually spent by other sites'
+ * visitors; only sporadic requests land in a fresh window. The old code
+ * made it worse by racing three mirrors at once (three upstream hits per
+ * page view through two shared IPs, maximising throttling), and two of its
+ * three mirrors were dead anyway: codetabs' proxy is shut down (HTTP 521)
+ * and allorigins flaps between 200, instant 500 and ~19s-late 522s —
+ * longer than the old 15s client timeout, so even its slow successes were
+ * aborted. corsproxy.io / cors.lol now require API keys.
+ *
+ * Strategy now: ONE sequential waterfall (healthiest mirror first, ≤10s
+ * each), honouring 429 `Retry-After` as a per-mirror cooldown and retrying
+ * the best mirrors once after the shortest cooldown expires. Successes are
+ * shared session-wide for 15 min, so a visit costs the upstream pool at
+ * most a couple of hits instead of a race per view. Probes (Dec 2026):
+ * cors.dev ≈150 ms but throttles hard under burst, r.jina.ai ≈1 s and
+ * edge-cached (its per-IP limit is the visitor's own), cors.page ≈0.2–0.5 s,
+ * allorigins intermittent. No custom headers are sent anywhere: they would
+ * trigger CORS preflights the mirrors mishandle.
  */
 const MIRRORS = [
     {
-        id: 'allorigins-raw',
-        url: (/** @type {string} */ t) => `https://api.allorigins.win/raw?url=${encodeURIComponent(t)}`,
+        id: 'cors.dev',
+        url: (/** @type {string} */ t) => `https://proxy.cors.dev/${t}`,
+        unwrap: async (/** @type {Response} */ res) => await res.json()
+    },
+    {
+        id: 'jina',
+        url: (/** @type {string} */ t) => `https://r.jina.ai/${t}`,
+        unwrap: async (/** @type {Response} */ res) => parseJinaReader(await res.text())
+    },
+    {
+        id: 'cors.page',
+        url: (/** @type {string} */ t) => `https://cors.page/${t}`,
         unwrap: async (/** @type {Response} */ res) => await res.json()
     },
     {
@@ -60,11 +111,44 @@ const MIRRORS = [
         unwrap: async (/** @type {Response} */ res) => JSON.parse((await res.json()).contents)
     },
     {
-        id: 'codetabs',
-        url: (/** @type {string} */ t) => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(t)}`,
+        id: 'allorigins-raw',
+        url: (/** @type {string} */ t) => `https://api.allorigins.win/raw?url=${encodeURIComponent(t)}`,
         unwrap: async (/** @type {Response} */ res) => await res.json()
     }
 ];
+
+/** Per-mirror session health: last success, throttle cooldown, failure count. */
+const mirrorState = new Map();
+
+/** @param {string} id */
+function mirrorInfo(id) {
+    let info = mirrorState.get(id);
+    if (!info) {
+        info = {okAt: 0, cooldownUntil: 0, fails: 0};
+        mirrorState.set(id, info);
+    }
+    return info;
+}
+
+/**
+ * Mirrors ordered for the next attempt: not cooling down first, then most
+ * recent success, then fewest failures, then declaration order.
+ */
+function orderedMirrors() {
+    const now = Date.now();
+    return MIRRORS.map((m, i) => ({m, i, info: mirrorInfo(m.id)}))
+        .sort((a, b) => {
+            const aCool = a.info.cooldownUntil > now ? 1 : 0;
+            const bCool = b.info.cooldownUntil > now ? 1 : 0;
+            if (aCool !== bCool) return aCool - bCool;
+            if (a.info.okAt !== b.info.okAt) return b.info.okAt - a.info.okAt;
+            if (a.info.fails !== b.info.fails) return a.info.fails - b.info.fails;
+            return a.i - b.i;
+        })
+        .map((x) => x.m);
+}
+
+const sleepMs = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Plausible 24h shapes (€/MWh) used for prerender + offline fallback. */
 const SAMPLE_TODAY = [
@@ -329,6 +413,25 @@ export function loadBakedHistory(bakedUrl) {
 }
 
 /**
+ * Baked days inside [startKey, endKey] (same-origin, instant after first load).
+ * @param {string} bakedUrl absolute app path of the baked history JSON
+ * @param {string} startKey YYYY-MM-DD inclusive
+ * @param {string} endKey YYYY-MM-DD inclusive
+ * @returns {Promise<{ days: ReturnType<typeof toDaySummaries>, generatedAt: string } | null>}
+ */
+export async function getBakedSlice(bakedUrl, startKey, endKey) {
+    const baked = await loadBakedHistory(bakedUrl).catch(() => null);
+    if (!baked) return null;
+    return {days: baked.days.filter((d) => d.date >= startKey && d.date <= endKey), generatedAt: baked.generatedAt};
+}
+
+/** Epoch ms for a baked `generatedAt` ISO string (0 when unusable). @param {string} iso */
+function bakedTs(iso) {
+    const ts = iso ? Date.parse(iso) : NaN;
+    return Number.isFinite(ts) ? ts : 0;
+}
+
+/**
  * Merge day summaries by date; the overlay wins (live over baked).
  * @param {ReturnType<typeof toDaySummaries>} base
  * @param {ReturnType<typeof toDaySummaries>} overlay
@@ -340,55 +443,122 @@ export function mergeDaySummaries(base, overlay) {
 }
 
 /**
- * Race the mirrors for one small JSON payload; losers are aborted on the
- * first success so dead mirrors stop lingering. A single round, no retry
- * storm — the baked history is the safety net, not more requests.
- * @param {string} target upstream URL (unencoded; mirrors encode it)
+ * One mirror attempt: fetch, unwrap, parse, and require at least one day
+ * with a real average (guards against proxies serving a cached error page
+ * as a 200). A 429 carries its `Retry-After` (seconds) as `retryAfterMs`.
+ * @param {(typeof MIRRORS)[number]} mirror
+ * @param {string} target upstream URL (mirrors embed it as-is or encoded)
  * @param {(json: any) => ReturnType<typeof toDaySummaries>} parse
- * @param {number} [timeoutMs]
- * @returns {Promise<{ days: ReturnType<typeof toDaySummaries>, mirror: string }>}
  */
-async function fetchViaMirrors(target, parse, timeoutMs = LIVE_TIMEOUT_MS) {
-    const master = new AbortController();
-    const attempts = MIRRORS.map(async (m) => {
-        const ctrl = new AbortController();
-        const onAbort = () => ctrl.abort();
-        master.signal.addEventListener('abort', onAbort, {once: true});
-        const timer = setTimeout(() => ctrl.abort(), timeoutMs);
-        try {
-            const res = await fetch(m.url(target), {signal: ctrl.signal, cache: 'no-store'});
-            if (!res.ok) throw new Error(`${m.id}: HTTP ${res.status}`);
-            const days = parse(await m.unwrap(res));
-            if (!Array.isArray(days) || days.length === 0) throw new Error(`${m.id}: risposta vuota.`);
-            master.abort(); // losers stop here — no hanging requests, minimal console noise
-            return {days, mirror: m.id};
-        } finally {
-            clearTimeout(timer);
-            master.signal.removeEventListener('abort', onAbort);
-        }
-    });
+async function attemptMirror(mirror, target, parse) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), MIRROR_TIMEOUT_MS);
     try {
-        return await Promise.any(attempts);
-    } catch {
-        throw new Error('Rete non disponibile.');
+        const res = await fetch(mirror.url(target), {signal: ctrl.signal, cache: 'no-store', credentials: 'omit'});
+        if (res.status === 429) {
+            const ra = Number(res.headers.get('retry-after'));
+            const secs = Number.isFinite(ra) && ra > 0 ? ra : 30;
+            throw Object.assign(new Error(`${mirror.id}: HTTP 429`), {
+                retryAfterMs: Math.min(Math.max(secs * 1000, 5000), 120000)
+            });
+        }
+        if (!res.ok) throw new Error(`${mirror.id}: HTTP ${res.status}`);
+        const days = parse(await mirror.unwrap(res));
+        if (!Array.isArray(days) || days.length === 0 || !days.some((d) => typeof d.avg === 'number'))
+            throw new Error(`${mirror.id}: risposta vuota.`);
+        return days;
+    } finally {
+        clearTimeout(timer);
     }
 }
 
 /**
- * One small live request shared by every view: yesterday→tomorrow via v1
- * (compact hourly, ~6 KB — the fastest thing a flaky proxy can carry).
- * A single mirror race, losers aborted, 10s budget, zero retry storm.
+ * Sequential mirror waterfall for one small JSON payload: healthiest mirror
+ * first, one at a time (racing burned the shared per-IP upstream budget —
+ * see MIRRORS). If every mirror fails but at least one was throttled (429),
+ * wait out the shortest cooldown and retry the two healthiest mirrors once:
+ * the window is ~30s, so a single retry after it often lands. Session health
+ * (cooldowns, last success) is remembered across calls.
+ * @param {string} target upstream URL (mirrors embed it as-is or encoded)
+ * @param {(json: any) => ReturnType<typeof toDaySummaries>} parse
  * @returns {Promise<{ days: ReturnType<typeof toDaySummaries>, mirror: string }>}
  */
-async function fetchLiveRecent() {
-    const today = romeDateKey();
-    const target = `${V1_BASE}?bzn=${ENERGY_ZONE}&start=${shiftDateKey(today, -1)}&end=${shiftDateKey(today, 1)}`;
-    return await fetchViaMirrors(target, parseV1Payload, LIVE_TIMEOUT_MS);
+async function fetchViaMirrors(target, parse) {
+    const startedAt = Date.now();
+    /** @param {(typeof MIRRORS)[number][]} mirrors */
+    const attemptPass = async (mirrors) => {
+        for (const mirror of mirrors) {
+            if (Date.now() - startedAt > LIVE_BUDGET_MS) break;
+            const info = mirrorInfo(mirror.id);
+            try {
+                const days = await attemptMirror(mirror, target, parse);
+                info.okAt = Date.now();
+                info.cooldownUntil = 0;
+                info.fails = 0;
+                return {days, mirror: mirror.id};
+            } catch (err) {
+                info.fails += 1;
+                const ra = (/** @type {{ retryAfterMs?: unknown }} */ (/** @type {unknown} */ (err)))?.retryAfterMs;
+                if (typeof ra === 'number' && Number.isFinite(ra)) info.cooldownUntil = Date.now() + ra;
+            }
+        }
+        return null;
+    };
+    const first = await attemptPass(orderedMirrors());
+    if (first) return first;
+    const now = Date.now();
+    let earliest = Infinity;
+    for (const m of MIRRORS) earliest = Math.min(earliest, mirrorInfo(m.id).cooldownUntil);
+    const waitMs = earliest - now;
+    if (Number.isFinite(waitMs) && waitMs > 0 && waitMs <= 30000 && now - startedAt < LIVE_BUDGET_MS) {
+        await sleepMs(waitMs + 250);
+        const second = await attemptPass(orderedMirrors().slice(0, 2));
+        if (second) return second;
+    }
+    throw new Error('Rete non disponibile.');
 }
 
 /** Parse a v1 (hourly unix_seconds + price) payload into day summaries. */
 function parseV1Payload(/** @type {any} */ json) {
     return toDaySummaries(parseV1(json));
+}
+
+/** Session memo + in-flight promise for the shared live overlay. */
+let liveMemo = null;
+let liveInflight = null;
+
+/**
+ * The one live revalidation shared by every view: yesterday→tomorrow via v1
+ * (compact hourly, ~6 KB), fetched in the browser through the mirror
+ * waterfall. Concurrent callers join the same in-flight request; results
+ * are reused for LIVE_REUSE_MS (the page's auto-refresh cadence) unless
+ * `force` asks for a fresh attempt (manual "Aggiorna"). Resolves to null —
+ * never rejects — when every mirror fails: the baked history underneath is
+ * already on screen by then.
+ * @param {{ force?: boolean }} [options]
+ * @returns {Promise<{ days: ReturnType<typeof toDaySummaries>, mirror: string, fetchedAt: number } | null>}
+ */
+export async function fetchLiveOverlay(options = {}) {
+    if (!options.force && liveMemo && Date.now() - liveMemo.at < LIVE_REUSE_MS)
+        return {days: liveMemo.days, mirror: liveMemo.mirror, fetchedAt: liveMemo.at};
+    if (liveInflight) return await liveInflight;
+    const job = (async () => {
+        try {
+            const today = romeDateKey();
+            const target = `${V1_BASE}?bzn=${ENERGY_ZONE}&start=${shiftDateKey(today, -1)}&end=${shiftDateKey(today, 1)}`;
+            const r = await fetchViaMirrors(target, parseV1Payload);
+            liveMemo = {at: Date.now(), days: r.days, mirror: r.mirror};
+            return {days: r.days, mirror: r.mirror, fetchedAt: liveMemo.at};
+        } catch {
+            return null;
+        }
+    })();
+    liveInflight = job;
+    try {
+        return await job;
+    } finally {
+        if (liveInflight === job) liveInflight = null;
+    }
 }
 
 /** Human "data aggiornati al" label for a baked generatedAt ISO string. */
@@ -405,38 +575,52 @@ function bakedLabel(/** @type {string} */ generatedAt) {
 const inflight = new Map();
 
 /**
- * The 3-day window (yesterday→tomorrow, hourly): baked history first
- * (instant, same-origin, silent), then ONE gentle live overlay for the tail
- * (today is partial in the bake, tomorrow only exists live). Bounded ~10s,
- * typical 1–3s. Falls back to baked → fresh cache → stale cache → sample,
- * in that order — demo data is now a true last resort.
+ * The 3-day window (yesterday→tomorrow, hourly): baked history paints the
+ * moment it loads (same-origin, silent) via `onPaint`, then ONE shared live
+ * overlay (fetchLiveOverlay) updates the tail — tomorrow only exists live.
+ * A fresh localStorage cache that already covers the whole window (today +
+ * tomorrow, i.e. fetched after the day-ahead auction) skips the network
+ * entirely unless `force` is set (manual "Aggiorna"). Falls back to baked →
+ * fresh cache → stale cache → sample, in that order — demo data is a true
+ * last resort.
  * @param {string} [bakedUrl] absolute app path of the baked history JSON
+ * @param {{ force?: boolean, onPaint?: (r: { days: ReturnType<typeof toDaySummaries>, source: 'cache', fetchedAt: number }) => void }} [options]
  * @returns {Promise<{ days: ReturnType<typeof toDaySummaries>, source: 'live' | 'proxy' | 'cache' | 'sample', fetchedAt: number, note?: string }>}
  */
-export async function fetchPunWindow(bakedUrl = '') {
+export async function fetchPunWindow(bakedUrl = '', options = {}) {
     const key = 'window-3d';
     if (inflight.has(key)) return inflight.get(key);
     const job = (async () => {
+        const force = !!options.force;
         const today = romeDateKey();
         const start = shiftDateKey(today, -1);
         const end = shiftDateKey(today, 1);
         const inWindow = (/** @type {{ date: string }} */ d) => d.date >= start && d.date <= end;
 
-        const [baked, live] = await Promise.all([
-            loadBakedHistory(bakedUrl).catch(() => null),
-            fetchLiveRecent()
-                .then((r) => r.days)
-                .catch(() => null)
-        ]);
-        const bakedDays = baked ? baked.days.filter(inWindow) : [];
-        const merged = mergeDaySummaries(bakedDays, live ?? []);
+        const fresh = loadCached();
+        const freshDays = fresh ? fresh.days.filter(inWindow) : [];
+        const coversWindow =
+            freshDays.some((d) => d.date === start) && freshDays.some((d) => d.date === end);
+        if (!force && fresh && coversWindow) return {days: freshDays, source: 'cache', fetchedAt: fresh.ts};
+
+        // Start the shared overlay now; paint baked (+fresh cache over it) meanwhile.
+        const livePromise = fetchLiveOverlay({force});
+        const baked = await getBakedSlice(bakedUrl, start, end).catch(() => null);
+        const bakedDays = baked ? baked.days : [];
+        const painted = mergeDaySummaries(bakedDays, freshDays);
+        const paintedAt = fresh?.ts || bakedTs(baked?.generatedAt ?? '') || Date.now();
+        if (painted.length > 0)
+            options.onPaint?.({days: painted, source: 'cache', fetchedAt: paintedAt});
+
+        const live = await livePromise;
+        const merged = mergeDaySummaries(painted, live?.days ?? []);
         if (merged.length > 0) {
             saveCache(merged);
-            if (live) return {days: merged, source: 'proxy', fetchedAt: Date.now()};
+            if (live) return {days: merged, source: 'proxy', fetchedAt: live.fetchedAt};
             return {
                 days: merged,
                 source: 'cache',
-                fetchedAt: Date.now(),
+                fetchedAt: paintedAt,
                 note: `Dati aggiornati al ${bakedLabel(baked?.generatedAt ?? '')}: la rete non ha risposto.`
             };
         }
@@ -469,50 +653,57 @@ export async function fetchPunWindow(bakedUrl = '') {
 
 /**
  * The last `spanDays` of daily summaries (today included) for the trend
- * views (7g / 30g / 12m): baked history slice first (instant, silent —
- * zero cross-origin requests), then the shared gentle live overlay for the
- * recent tail. No chunked proxy spam, ever. Results are cached per span;
- * on total failure a stale per-span cache wins over the short-window cache,
- * which wins over deterministic demo data — the trend never paints empty.
+ * views (7g / 30g / 12m): baked history slice paints the moment it loads
+ * (same-origin, silent — zero cross-origin requests) via `onPaint`, then
+ * the shared live overlay refreshes the recent tail. A fresh per-span
+ * cache skips the network entirely unless `force` is set (manual
+ * "Aggiorna"). On total failure a stale per-span cache wins over the
+ * short-window cache, which wins over deterministic demo data — the trend
+ * never paints empty.
  * @param {number} spanDays
  * @param {string} [bakedUrl] absolute app path of the baked history JSON
+ * @param {{ force?: boolean, onPaint?: (r: { days: ReturnType<typeof toDaySummaries>, source: 'cache', fetchedAt: number }) => void }} [options]
  * @returns {Promise<{ days: ReturnType<typeof toDaySummaries>, source: 'live' | 'proxy' | 'cache' | 'sample', fetchedAt: number, note?: string }>}
  */
-export async function fetchTrendDaily(spanDays, bakedUrl = '') {
+export async function fetchTrendDaily(spanDays, bakedUrl = '', options = {}) {
     const span = spanDays >= 300 ? '365d' : spanDays >= 20 ? '30d' : '7d';
     const key = `trend-${span}`;
     if (inflight.has(key)) return inflight.get(key);
     const job = (async () => {
+        const force = !!options.force;
         const today = romeDateKey();
         const start = shiftDateKey(today, -(spanDays - 1));
         const end = today;
         const inSpan = (/** @type {{ date: string }} */ d) => d.date >= start && d.date <= end;
 
-        // Fresh per-span cache: skip everything entirely.
+        // Fresh per-span cache: skip everything entirely (unless forced).
         const fresh = loadTrendCache(span);
-        if (fresh) return {days: fresh.days, source: 'cache', fetchedAt: fresh.ts};
+        if (!force && fresh) return {days: fresh.days, source: 'cache', fetchedAt: fresh.ts};
 
-        const [baked, live] = await Promise.all([
-            loadBakedHistory(bakedUrl).catch(() => null),
-            fetchLiveRecent()
-                .then((r) => r.days)
-                .catch(() => null)
-        ]);
-        const bakedSlice = baked ? baked.days.filter(inSpan) : [];
-        const days = mergeDaySummaries(bakedSlice, (live ?? []).filter(inSpan));
+        // Start the shared overlay now; paint the baked slice meanwhile.
+        const livePromise = fetchLiveOverlay({force});
+        const baked = await getBakedSlice(bakedUrl, start, end).catch(() => null);
+        const bakedSlice = baked ? baked.days : [];
+        const bakedAt = bakedTs(baked?.generatedAt ?? '');
+        if (bakedSlice.length > 0)
+            options.onPaint?.({days: bakedSlice, source: 'cache', fetchedAt: bakedAt || Date.now()});
+
+        const live = await livePromise;
+        const days = mergeDaySummaries(bakedSlice, (live?.days ?? []).filter(inSpan));
         if (days.length > 0) {
-            saveTrendCache(span, days);
-            if (live)
+            if (live) {
+                saveTrendCache(span, days);
                 return {
                     days,
                     source: 'proxy',
-                    fetchedAt: Date.now(),
+                    fetchedAt: live.fetchedAt,
                     note: bakedSlice.length > 0 ? `Storico al ${bakedLabel(baked?.generatedAt ?? '')}, ultimi giorni live.` : ''
                 };
+            }
             return {
                 days,
                 source: 'cache',
-                fetchedAt: Date.now(),
+                fetchedAt: bakedAt || Date.now(),
                 note: `Dati aggiornati al ${bakedLabel(baked?.generatedAt ?? '')}: la rete non ha risposto.`
             };
         }

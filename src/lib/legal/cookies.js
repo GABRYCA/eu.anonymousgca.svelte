@@ -103,8 +103,8 @@ export const sections = [
 				'I link a GitHub, LinkedIn, YouTube, Reddit, Discord, al profilo Web3, agli orari dei trasporti pubblici e ai servizi di affiliazione portano a siti con proprie informative cookie. Non controlliamo quei cookie.'
 			),
 			t(
-				'Opening the energy page also requests prices from energy-charts.info and, when needed, a public CORS mirror. Those services may set their own cookies as described in their privacy notices.',
-				'Aprire la pagina energia richiede inoltre i prezzi a energy-charts.info e, se necessario, a un proxy CORS pubblico. Questi servizi possono impostare propri cookie come descritto nelle loro informative.'
+				'Opening the energy page also requests prices from energy-charts.info and, when needed, public CORS mirrors. Those services may set their own cookies as described in their privacy notices.',
+				'Aprire la pagina energia richiede inoltre i prezzi a energy-charts.info e, se necessario, a proxy CORS pubblici. Questi servizi possono impostare propri cookie come descritto nelle loro informative.'
 			)
 		]
 	},
