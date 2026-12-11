@@ -1,8 +1,8 @@
 <script>
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
-	import { onNavigate } from '$app/navigation';
-	import { tick } from 'svelte';
+	import { afterNavigate, onNavigate } from '$app/navigation';
+	import { onDestroy, tick } from 'svelte';
 	import 'bootstrap/dist/css/bootstrap.min.css';
 	import '@fortawesome/fontawesome-free/css/all.min.css';
 	import '@fontsource-variable/archivo/wdth.css';
@@ -24,6 +24,33 @@
 	let scrollFrame = 0;
 	const pathname = $derived(page.url.pathname);
 
+	// Keep <html lang> aligned with the page locale (Italian utilities are
+	// prerendered with lang="en" in app.html, so fix it up on the client).
+	$effect(() => {
+		document.documentElement.lang = String(page.data.locale ?? 'en_US').split('_')[0];
+	});
+
+	// Recompute the ruler/navbar state from the restored scroll position.
+	// Runs after Kit has restored scroll on back/forward navigation, so the
+	// first scroll event does not compute a bogus delta from the old page.
+	afterNavigate(() => {
+		requestAnimationFrame(() => {
+			if (scrollFrame) {
+				cancelAnimationFrame(scrollFrame);
+				scrollFrame = 0;
+			}
+			const currentScrollY = window.scrollY;
+			const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+			scrollProgress = docHeight > 0 ? Math.min(1, Math.max(0, currentScrollY / docHeight)) : 0;
+			lastScrollY = currentScrollY;
+			if (currentScrollY < 48) navHidden = false;
+		});
+	});
+
+	onDestroy(() => {
+		if (scrollFrame) cancelAnimationFrame(scrollFrame);
+	});
+
 	function closeMenu() {
 		menuOpen = false;
 		utilityOpen = false;
@@ -42,9 +69,18 @@
 		if (event.key === 'Escape') {
 			if (utilityOpen) {
 				utilityOpen = false;
+				document.getElementById('utilityDropdown')?.focus();
 			} else {
 				closeMenu();
 			}
+		}
+	}
+
+	/** @param {FocusEvent} event */
+	function handleUtilityFocusOut(event) {
+		const current = event.currentTarget;
+		if (current instanceof HTMLElement && !current.contains(/** @type {Node} */ (event.relatedTarget))) {
+			utilityOpen = false;
 		}
 	}
 
@@ -140,10 +176,21 @@
 
 		const startTransition = () =>
 			new Promise((resolveTransition) => {
-				document.startViewTransition(async () => {
+				try {
+					// A transition may already be running after rapid clicks:
+					// starting another one throws, so fall back to plain
+					// navigation instead of stalling it.
+					if (document.viewTransition) {
+						resolveTransition();
+						return;
+					}
+					document.startViewTransition(async () => {
+						resolveTransition();
+						await navigation.complete;
+					});
+				} catch {
 					resolveTransition();
-					await navigation.complete;
-				});
+				}
 			});
 
 		if (!wasMenuOpen) {
@@ -216,7 +263,7 @@
 							<a
 								class="nav-link"
 								class:active={isActive('/contacts')}
-								href={resolve('contacts')}
+								href={resolve('/contacts')}
 								aria-current={isActive('/contacts') ? 'page' : undefined}>Contacts</a
 							>
 						</li>
@@ -224,11 +271,11 @@
 							<a
 								class="nav-link"
 								class:active={isActive('/projects')}
-								href={resolve('projects')}
+								href={resolve('/projects')}
 								aria-current={isActive('/projects') ? 'page' : undefined}>Projects</a
 							>
 						</li>
-						<li class="nav-item dropdown">
+						<li class="nav-item dropdown" onfocusout={handleUtilityFocusOut}>
 							<button
 								class="nav-link dropdown-toggle"
 								class:active={isActive('/utility')}
@@ -248,19 +295,19 @@
 								aria-labelledby="utilityDropdown"
 							>
 								<li>
-									<a class="dropdown-item" href={resolve('utility/universita')}>
+									<a class="dropdown-item" href={resolve('/utility/universita')}>
 										<i class="fas fa-graduation-cap me-2" aria-hidden="true"></i>
 										Università
 									</a>
 								</li>
 								<li>
-									<a class="dropdown-item" href={resolve('utility/ade')}>
+									<a class="dropdown-item" href={resolve('/utility/ade')}>
 										<i class="fas fa-microchip me-2" aria-hidden="true"></i>
 										ADE
 									</a>
 								</li>
 								<li>
-									<a class="dropdown-item" href={resolve('utility/energy')}>
+									<a class="dropdown-item" href={resolve('/utility/energy')}>
 										<i class="fas fa-bolt me-2" aria-hidden="true"></i>
 										Energia
 									</a>
@@ -271,7 +318,7 @@
 								</li>
 
 								<li>
-									<a class="dropdown-item" href={resolve('utility/game')}>
+									<a class="dropdown-item" href={resolve('/utility/game')}>
 										<i class="fas fa-gamepad me-2" aria-hidden="true"></i>
 										Game
 									</a>
@@ -297,16 +344,16 @@
 		<div class="navbar-spacer" aria-hidden="true"></div>
 	</header>
 
-	<main id="main-content" class="container-fluid">
+	<main id="main-content" class="container-fluid" tabindex="-1">
 		{@render children?.()}
 	</main>
 
 	<div class="container-fluid">
 		<div class="marquee" aria-hidden="true">
 			<div class="marquee__track">
-				{#each [false, true] as duplicate}
+				{#each [false, true] as duplicate (duplicate)}
 					<div class="marquee__half" class:marquee__half--duplicate={duplicate} aria-hidden={duplicate}>
-						{#each [0, 1] as copy}
+						{#each [0, 1] as copy (copy)}
 							<span class="marquee__seq">
 								Open to work
 								<i></i>
@@ -369,6 +416,20 @@
 									>Linkedin</a
 								>
 							</li>
+							<li>
+								<a
+									href={resolve('/collection')}
+									use:tooltip={{ content: 'Pi Collection', placement: 'right', theme: primaryTooltipTheme }}
+									>Collection</a
+								>
+							</li>
+							<li>
+								<a
+									href={resolve('/insubria')}
+									use:tooltip={{ content: 'Insubria commutes', placement: 'right', theme: primaryTooltipTheme }}
+									>Insubria</a
+								>
+							</li>
 						</ul>
 					</div>
 					<div class="col-lg-3 col-md-6 mb-md-0">
@@ -376,14 +437,14 @@
 						<ul class="list-unstyled mb-0 footer-links">
 							<li>
 								<a
-									href={resolve('privacy')}
+									href={resolve('/privacy')}
 									use:tooltip={{ content: 'Privacy Policy', placement: 'right', theme: primaryTooltipTheme }}
 									>Privacy Policy</a
 								>
 							</li>
 							<li>
 								<a
-									href={resolve('cookies')}
+									href={resolve('/cookies')}
 									use:tooltip={{ content: 'Cookie Policy', placement: 'right', theme: primaryTooltipTheme }}
 									>Cookie Policy</a
 								>
@@ -438,21 +499,36 @@
 		padding-block: 0.35rem;
 		transition:
 			transform 0.35s var(--ease-out-expo),
-			opacity 0.25s ease;
+			opacity 0.25s ease,
+			visibility 0s linear 0s;
 		will-change: transform, opacity;
-		view-transition-name: app-navbar;
 	}
 
-	::view-transition-old(app-navbar),
-	::view-transition-new(app-navbar) {
-		animation: none;
-		mix-blend-mode: normal;
+	/* Only take part in view transitions when motion is welcome: under
+	   reduced motion the navbar must simply stay put. */
+	@media (prefers-reduced-motion: no-preference) {
+		.navbar {
+			view-transition-name: app-navbar;
+		}
+
+		::view-transition-old(app-navbar),
+		::view-transition-new(app-navbar) {
+			animation: none;
+			mix-blend-mode: normal;
+		}
 	}
 
+	/* visibility:hidden (delayed until the slide-out finishes) also removes
+	   the hidden bar from the tab order, unlike opacity alone. */
 	.navbar.navbar-hidden {
 		opacity: 0;
 		pointer-events: none;
+		visibility: hidden;
 		transform: translateY(calc(-100% - 0.75rem));
+		transition:
+			transform 0.35s var(--ease-out-expo),
+			opacity 0.25s ease,
+			visibility 0s linear 0.35s;
 	}
 
 	.navbar-brand {

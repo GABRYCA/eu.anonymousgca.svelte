@@ -4,8 +4,6 @@ WORKDIR /app
 
 # Copy lockfile and manifest
 COPY package.json bun.lock bunfig.toml ./
-
-# Bun 1.4.5: download every dependency into the cache without creating node_modules
 RUN bun pm fetch --no-env-file
 
 COPY . .
@@ -16,18 +14,18 @@ RUN bun install --offline --frozen-lockfile --no-env-file
 # Build static site
 RUN bun run build
 
-# Final stage
+# Final stage: serve the static output with a tiny dependency-free Bun server
+# (scripts/preview-static.mjs). Vite preview is not used here: with the
+# SvelteKit plugin it needs the .svelte-kit server build, and without it it
+# soft-404s unknown paths as 200.
 FROM oven/bun:1.4.5-alpine AS runtime
 WORKDIR /app
 
-# Copy static output and the lockfile used by `bunx` to resolve the pinned Vite version
 COPY --from=builder /app/build ./build
-COPY --from=builder /app/package.json ./package.json
-COPY --from=builder /app/bun.lock ./bun.lock
+COPY --from=builder /app/scripts/preview-static.mjs ./scripts/preview-static.mjs
 
 # Preview server on 3000
 EXPOSE 3000
 ENV NODE_ENV=production
 
-# Serve the adapter-static output explicitly: Vite preview defaults to `dist`, not `build`
-CMD ["bun", "--bun", "x", "vite", "preview", "--outDir", "build", "--host", "0.0.0.0", "--port", "3000"]
+CMD ["bun", "scripts/preview-static.mjs"]

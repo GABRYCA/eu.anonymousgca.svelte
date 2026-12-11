@@ -14,6 +14,12 @@
 	/** @type {'en' | 'it'} */
 	let lang = $state('en');
 
+	// Keep the document language in sync with the visible translation so
+	// screen readers pronounce the selected text correctly.
+	$effect(() => {
+		document.documentElement.lang = lang;
+	});
+
 	/** @param {Localized} value */
 	const text = (value) => value[lang];
 
@@ -29,9 +35,9 @@
 		<section class="page-hero legal-hero" use:scrollAnimation={{ animation: 'fade-up', duration: 400 }}>
 			<p class="label legal-hero__eyebrow">{legalLabel}</p>
 			<h1 class="page-hero__title">{text(document.title)}</h1>
-			<!-- {#each document.lead as paragraph (paragraph.en)}
+			{#each document.lead as paragraph, i (`lead-${i}`)}
 				<p class="page-hero__lead legal-hero__lead">{text(paragraph)}</p>
-			{/each}-->
+			{/each}
 			<div class="legal-hero__meta">
 				<span class="text-mono">{text(document.updated)}</span>
 				<div class="lang-switch" role="group" aria-label={langLabel}>
@@ -59,13 +65,13 @@
 				<section class="legal-section" id={section.id} aria-labelledby={`${section.id}-heading`}>
 					<h2 class="legal-section__title" id={`${section.id}-heading`}>{text(section.heading)}</h2>
 					{#if section.paragraphs}
-						{#each section.paragraphs as paragraph (paragraph.en)}
+						{#each section.paragraphs as paragraph, i (`${section.id}-p-${i}`)}
 							<p class="legal-section__p">{text(paragraph)}</p>
 						{/each}
 					{/if}
 					{#if section.list}
 						<ul class="legal-section__list">
-							{#each section.list as item (item.en)}
+							{#each section.list as item, i (`${section.id}-li-${i}`)}
 								<li>{text(item)}</li>
 							{/each}
 						</ul>
@@ -80,7 +86,7 @@
 									</tr>
 								</thead>
 								<tbody>
-									{#each section.rows as row (row.term.en)}
+									{#each section.rows as row, i (`${section.id}-row-${i}`)}
 										<tr>
 											<th scope="row" class="text-mono">{text(row.term)}</th>
 											<td>{text(row.detail)}</td>
@@ -99,12 +105,12 @@
 
 		<nav class="legal-related" aria-label={lang === 'en' ? 'Related legal pages' : 'Pagine legali correlate'}>
 			<a
-				href={resolve('privacy')}
+				href={resolve('/privacy')}
 				class:current={current === 'privacy'}
 				aria-current={current === 'privacy' ? 'page' : undefined}>{privacyLabel}</a
 			>
 			<a
-				href={resolve('cookies')}
+				href={resolve('/cookies')}
 				class:current={current === 'cookies'}
 				aria-current={current === 'cookies' ? 'page' : undefined}>{cookiesLabel}</a
 			>

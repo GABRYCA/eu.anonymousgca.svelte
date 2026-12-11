@@ -1,11 +1,11 @@
 {
   "name": "AnonymousGCA - Official",
   "short_name": "GCA",
-  "description": "AnonymousGCA - Web Developer, Full-Stack Developer, University Student, SvelteKit enthusiast, Soccer-Robocup programmer.",
+  "description": "AnonymousGCA - Web Developer, Full-Stack Developer, BSc Graduate in Computer Science, SvelteKit enthusiast, RoboCup programmer.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#1f002e",
-  "theme_color": "#d34cff",
+  "background_color": "#000000",
+  "theme_color": "#000000",
   "icons": [
     {
       "src": "/favicon.webp",
@@ -14,22 +14,10 @@
       "purpose": "any"
     },
     {
-      "src": "/favicon.webp",
-      "sizes": "460x460",
-      "type": "image/webp",
-      "purpose": "maskable"
-    },
-    {
       "src": "/favicon-512.webp",
       "sizes": "512x512",
       "type": "image/webp",
       "purpose": "any"
-    },
-    {
-      "src": "/favicon-512.webp",
-      "sizes": "512x512",
-      "type": "image/webp",
-      "purpose": "maskable"
     }
   ]
 }

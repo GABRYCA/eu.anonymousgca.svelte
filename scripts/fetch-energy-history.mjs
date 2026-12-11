@@ -24,7 +24,7 @@
  *   client can fall back to its demo data instead of crashing.
  */
 
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ENERGY_ZONE, parseV1, romeDateKey, shiftDateKey, toDaySummaries } from '../src/lib/energy/pun.js';
@@ -39,14 +39,29 @@ const MAX_RETRIES = 2;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/**
+ * Retry-After as seconds: delta-seconds form, or an HTTP-date. Anything
+ * unparsable falls back to 5s instead of NaN (which would sleep zero).
+ * @param {string | null} header
+ */
+function retryAfterSeconds(header) {
+	if (!header) return 5;
+	const seconds = Number(header);
+	if (Number.isFinite(seconds)) return Math.min(Math.max(seconds, 0), 30);
+	const at = Date.parse(header);
+	if (Number.isFinite(at)) return Math.min(Math.max(Math.ceil((at - Date.now()) / 1000), 0), 30);
+	return 5;
+}
+
 async function fetchDirect(url, timeoutMs) {
 	const ctrl = new AbortController();
 	const timer = setTimeout(() => ctrl.abort(), timeoutMs);
 	try {
 		const res = await fetch(url, { signal: ctrl.signal });
 		if (res.status === 429) {
-			const wait = Number(res.headers.get('retry-after') ?? '5');
-			throw Object.assign(new Error(`HTTP 429 upstream`), { retryAfter: Math.min(Number.isFinite(wait) ? wait : 5, 30) });
+			throw Object.assign(new Error(`HTTP 429 upstream`), {
+				retryAfter: retryAfterSeconds(res.headers.get('retry-after'))
+			});
 		}
 		if (!res.ok) throw new Error(`HTTP ${res.status} upstream`);
 		return await res.json();
@@ -60,13 +75,18 @@ async function fetchChunk(start, end) {
 	let lastErr = null;
 	for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
 		try {
-			if (attempt > 0) await sleep(1500 * attempt);
 			return await fetchDirect(url, CHUNK_TIMEOUT_MS);
 		} catch (err) {
 			lastErr = err;
 			const wait = /** @type {{ retryAfter?: number }} */ (/** @type {unknown} */ (err))?.retryAfter;
-			if (typeof wait === 'number') await sleep(wait * 1000);
-			console.warn(`[energy-history] chunk ${start}→${end} attempt ${attempt + 1} failed: ${err instanceof Error ? err.message : err}`);
+			console.warn(
+				`[energy-history] chunk ${start}→${end} attempt ${attempt + 1} failed: ${err instanceof Error ? err.message : err}`
+			);
+			if (attempt < MAX_RETRIES) {
+				// Exactly one wait per retry: the server-provided cooldown
+				// when throttled, plain backoff otherwise.
+				await sleep(typeof wait === 'number' && Number.isFinite(wait) ? wait * 1000 : 1500 * (attempt + 1));
+			}
 		}
 	}
 	throw lastErr;
@@ -101,7 +121,13 @@ async function main() {
 			if (paced) await sleep(1000);
 			paced = true;
 			const json = await fetchChunk(from, cEnd);
-			for (const [day, hourly] of parseV1(json)) merged.set(day, hourly);
+			const parsed = parseV1(json);
+			if (parsed.size === 0) {
+				// Valid HTTP but no usable days: the tail would silently go
+				// stale while generatedAt refreshes, so warn loudly.
+				console.warn(`[energy-history] WARNING chunk ${from}→${cEnd} returned no usable days.`);
+			}
+			for (const [day, hourly] of parsed) merged.set(day, hourly);
 			console.log(`[energy-history] chunk ${from}→${cEnd}: ${merged.size} days so far`);
 			if (from <= fetchFrom) break;
 			cEnd = shiftDateKey(from, -1);
@@ -120,8 +146,14 @@ async function main() {
 		days
 	};
 	await mkdir(dirname(OUT), { recursive: true });
-	await writeFile(OUT, JSON.stringify(payload));
-	console.log(`[energy-history] baked ${days.length} days (${days[0]?.date}→${days[days.length - 1]?.date}) to static/data/energy-history.json`);
+	// Write to a sibling temp file and rename over the output, so an
+	// interrupted run can never leave a truncated committed data file.
+	const tmp = `${OUT}.tmp`;
+	await writeFile(tmp, JSON.stringify(payload));
+	await rename(tmp, OUT);
+	console.log(
+		`[energy-history] baked ${days.length} days (${days[0]?.date}→${days[days.length - 1]?.date}) to static/data/energy-history.json`
+	);
 }
 
 try {
@@ -137,7 +169,14 @@ try {
 			await mkdir(dirname(OUT), { recursive: true });
 			await writeFile(
 				OUT,
-				JSON.stringify({ version: 1, generatedAt: new Date().toISOString(), zone: ENERGY_ZONE, unit: 'EUR / MWh', license: '', days: [] })
+				JSON.stringify({
+					version: 1,
+					generatedAt: new Date().toISOString(),
+					zone: ENERGY_ZONE,
+					unit: 'EUR / MWh',
+					license: '',
+					days: []
+				})
 			);
 		} catch {
 			// Even the stub failed (read-only FS?) — still exit 0, client falls back.

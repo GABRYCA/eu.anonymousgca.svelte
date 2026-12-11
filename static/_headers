@@ -11,3 +11,20 @@
   Link: <https://anonymousgca.eu/robots.txt>; rel="alternate"; type="text/plain"
   Link: <https://anonymousgca.eu/manifest.json>; rel="manifest"
   X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Strict-Transport-Security: max-age=31536000
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'
+
+# Hashed JS/CSS/fonts: safe to cache forever, filenames change on any edit.
+/_app/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Mutable-name data file: always revalidate so a fresh bake is picked up.
+/data/*
+  Cache-Control: public, max-age=0, must-revalidate
+
+# Legacy pages stay reachable by direct link but out of search indexes.
+/old/*
+  X-Robots-Tag: noindex, follow
