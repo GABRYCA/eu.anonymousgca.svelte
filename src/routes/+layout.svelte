@@ -312,6 +312,12 @@
 										Energia
 									</a>
 								</li>
+								<li>
+									<a class="dropdown-item" href={resolve('/utility/stipendio')}>
+										<i class="fas fa-coins me-2" aria-hidden="true"></i>
+										Stipendio
+									</a>
+								</li>
 
 								<li>
 									<hr class="dropdown-divider" />

@@ -579,6 +579,14 @@
 							</span>
 							<i class="fas fa-arrow-right utility-link__arrow" aria-hidden="true"></i>
 						</a>
+						<a class="utility-link" href={resolve('/utility/stipendio')}>
+							<i class="fas fa-coins utility-link__icon" aria-hidden="true"></i>
+							<span class="utility-link__body">
+								<span class="utility-link__name">Stipendio</span>
+								<span class="utility-link__sub">RAL to net pay calculator</span>
+							</span>
+							<i class="fas fa-arrow-right utility-link__arrow" aria-hidden="true"></i>
+						</a>
 						<a class="utility-link" href={resolve('/utility/game')}>
 							<i class="fas fa-gamepad utility-link__icon" aria-hidden="true"></i>
 							<span class="utility-link__body">

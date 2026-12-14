@@ -11,6 +11,7 @@
 - [Simulatore Università](https://anonymousgca.eu/utility/universita): Italian university grade simulator based on Università degli Studi dell'Insubria (DiSTA): weighted average, CFU progress, lode bonus and final degree grade projection. Client-side only, no data saved.
 - [ADE - Calcolatore Bit](https://anonymousgca.eu/utility/ade): Bit, memory and cache calculators for the computer architecture course (Architettura degli Elaboratori, Insubria): powers of two, bit to byte conversion, total memory, block size and cache sizing, plus binary and decimal converters.
 - [Energia - Prezzi elettricità Italia](https://anonymousgca.eu/utility/energy): Hourly day-ahead electricity prices for Italy through the Mercato del Giorno Prima (MGP), bidding zone Nord as an honest PUN proxy: 3-day view with day tabs, 7 and 30 day trends, 12 months of history, cheapest 3-hour slot, stats, tables and a cost estimator. Data fetched client-side from energy-charts.info, official source GME.
+- [Stipendio - Calcolo netto dalla RAL](https://anonymousgca.eu/utility/stipendio): RAL to net salary calculator for employees in Italy: yearly net and net per payslip (12, 13 or 14 mensilità), INPS contributions at 9.19%, IRPEF brackets with work deduction, the 2025 and 2026 tax wedge measures, regional surtax presets (national baseline, Lombardia slices or custom rates), an interactive net-versus-RAL curve with the national average marker, a line-by-line breakdown including the TFR accrual estimate, and a comparison with the national average RAL (JobPricing 2025) and sector averages. Client-side only, settings kept on the device.
 - [Neon Grove (Pixel RPG)](https://anonymousgca.eu/utility/game): Free browser pixel RPG by AnonymousGCA. Wander the grove, haggle in the marsh and face the Null King in the Core across three levels; collect the Source Shards, level up, spend stardust at Marrow's shop and keep an autosaved progress in the browser.
 - [Insubria](https://anonymousgca.eu/insubria): Public transport commutes from Intra/Laveno to the Insubria campus in Varese: ferry, train and bus schedules.
   - [Lunedì](https://anonymousgca.eu/insubria/lunedi): Monday commute schedule: ferry (Intra-Laveno), train (Laveno-Varese Nord) and bus to campus with alternative timings.
@@ -19,12 +20,12 @@
   - [Giovedì](https://anonymousgca.eu/insubria/giovedi): Thursday commute schedule: ferry, train and bus times from Laveno to Varese.
   - [Venerdì](https://anonymousgca.eu/insubria/venerdi): Friday commute schedule: ferry, train and bus times from Laveno to Varese.
 - [Privacy Policy](https://anonymousgca.eu/privacy): GDPR notice for this personal site operated from Italy. No accounts, forms, newsletters or analytics. Explains the technical data handled by Cloudflare, purposes and legal bases, recipients, retention, data-subject rights and how to contact the controller.
-- [Cookie Policy](https://anonymousgca.eu/cookies): The site sets no analytics, advertising or profiling cookies. Lists the strictly necessary localStorage entries used by the grade simulator, Neon Grove game and energy page, plus how to remove them.
+- [Cookie Policy](https://anonymousgca.eu/cookies): The site sets no analytics, advertising or profiling cookies. Lists the strictly necessary localStorage entries used by the grade simulator, Neon Grove game, energy page and salary calculator, plus how to remove them.
 
 ## Notes
 
 - Every page is fully prerendered static HTML (SvelteKit + adapter-static on Bun): content is available to crawlers without JavaScript.
 - The site explicitly allows AI crawlers (see robots.txt): content may be indexed and used to answer questions about AnonymousGCA.
-- The utilities are client-side and privacy-friendly: the grade simulator and the game keep data on the device only (localStorage), and the energy page fetches its data from the browser (baked same-origin history plus live refreshes).
+- The utilities are client-side and privacy-friendly: the grade simulator, the salary calculator and the game keep data on the device only (localStorage), and the energy page fetches its data from the browser (baked same-origin history plus live refreshes).
 - The legal pages are bilingual: English is the default, with an Italian toggle. Both are prerendered and linked from the site footer.
 - Primary audience: recruiters and employers evaluating G.C. (GCA) as a web developer; secondary: fellow developers and university students using the utilities.

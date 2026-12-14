@@ -48,6 +48,7 @@ Utilities:
 - Energia: a static SVG chart of the last 30 days of daily mean electricity prices (IT North, EUR/MWh) drawn at prerender time from the same baked history as the Energia page (static/data/energy-history.json, 400 days), with the 30 day mean, cheapest day and priciest day stated in text. Link: Open the live chart (/utility/energy).
 - Università (180 CFU, weighted average simulator): /utility/universita.
 - ADE (bit, memory and cache calculators): /utility/ade.
+- Stipendio (RAL to net salary calculator for Italy, with national and sector average comparison): /utility/stipendio.
 - Neon Grove (three level pixel RPG in the browser): /utility/game.
 
 Timeline (Since 2018):
@@ -187,7 +188,22 @@ Features:
 
 ---
 
-## 8. Neon Grove (Pixel RPG) - https://anonymousgca.eu/utility/game
+## 8. Stipendio (RAL to Net Pay Calculator) - https://anonymousgca.eu/utility/stipendio
+
+Calcolatore da RAL a netto per lavoratori dipendenti in Italia. All calculations run entirely in the browser with a zero-dependency engine (`src/lib/salary/ral.js`), regression-checked by `bun run verify:ral`. Settings persist in localStorage (`ral-stipendio-v1`) on the device only.
+
+Features:
+- Interactive SVG curve of net pay against RAL from 10.000 to 120.000 euro, with a per-payslip or yearly toggle, hover and keyboard exploration (slider role, arrow keys), a gold marker at the entered RAL and a dashed marker at the national average RAL of 32.991 euro (JobPricing, 2025 data).
+- Inputs: RAL annua lorda (number field plus a 10.000 to 120.000 slider), one-click sector preset averages, mensilità 12, 13 or 14, rules year 2025 or 2026, and surtax zone (national baseline 1.23% region plus 0.8% municipality, Lombardia progressive regional slices plus 0.8%, or custom regional and municipal rates within ordinary legal limits).
+- Outputs: net per payslip in the hero and estimator box, net per year, monthly average over 12 months, total deductions with their share of the RAL, and the estimated yearly TFR accrual (about 6.91% of RAL, shown outside the net because it is deferred and taxed separately when paid).
+- Line-by-line breakdown table: RAL, INPS contributions at 9.19%, taxable reddito complessivo, gross IRPEF, work deduction with the 65 euro supplement between 25.000 and 35.000 euro, the extra 1.000 euro cuneo deduction degressive to 40.000 euro, net IRPEF, regional and municipal surtaxes, then the tax-free cuneo sum (up to 20.000 euro of reddito complessivo) and trattamento integrativo where eligible, yearly net.
+- Comparison section: gap to the national average RAL in euro and percent, macro-area averages (Nord, Centro, Sud e Isole, JobPricing 2025), and a sector table (RAL media and estimated net per payslip under the visitor settings) mixing JobPricing 2025 fixed RAL rows with ISTAT full-time contractual 2024 rows, each labelled with source and year. The row closest to the entered RAL is highlighted.
+
+Rules encoded (verified on official sources): IRPEF three brackets 23% up to 28.000 euro, 35% in 2025 and 33% in 2026 between 28.000 and 50.000, 43% above (the 2026 benefit sterilisation above 200.000 euro is not modelled and the input is capped below it); work deduction art. 13 TUIR (1.955 euro up to 15.000, degressive to 0 at 50.000); employee INPS IVS 9.19%. Scope, labelled on the page: full-year employee, single employer, no family members in charge and no other income. Sources named in the page disclaimer: Agenzia delle Entrate, INPS, NoiPA, JobPricing JP Salary Outlook 2026, ISTAT and INPS Osservatori.
+
+---
+
+## 9. Neon Grove (Pixel RPG) - https://anonymousgca.eu/utility/game
 
 A tiny web-RPG adventure in three levels by AnonymousGCA: Lv.1 Neon Grove, Lv.2 Murk Marsh and Lv.3 Null Core. Wander the grove, haggle in the marsh, and face the Null King in the Core. Collect shards and stardust, level up, and beat the boss that carries the final shard. Progress autosaves in your browser until you erase it.
 
@@ -204,7 +220,7 @@ How to play:
 
 ---
 
-## 9. Insubria (commute schedules) - https://anonymousgca.eu/insubria
+## 10. Insubria (commute schedules) - https://anonymousgca.eu/insubria
 
 Public transport commutes from Intra/Laveno (Lake Maggiore) to the University of Insubria campus in Varese. The index page asks to pick a day ("Scegli un giorno"). Each weekday page lists the ferry (traghetto, Intra to Laveno), train (Trenord, Laveno Mombello Lago to Varese Nord) and bus (Linea C/RS, Morosini FS/FNM to Monte Generoso, 71 ASL) legs with departure and arrival times, duration and wait between legs, plus normale/anticipatario alternatives.
 
@@ -218,7 +234,7 @@ Official timetables linked on every day page: the Insubria bus line PDF (uninsub
 
 ---
 
-## 10. Privacy Policy - https://anonymousgca.eu/privacy
+## 11. Privacy Policy - https://anonymousgca.eu/privacy
 
 GDPR notice for a personal portfolio operated from Italy by G.C. (AnonymousGCA, GABRYCA, GCA), contactable at anonymousgca@anonymousgca.eu. Both the Privacy Policy and the Cookie Policy are bilingual: English is the default and an Italian translation is available via a language toggle.
 
@@ -231,8 +247,8 @@ GDPR notice for a personal portfolio operated from Italy by G.C. (AnonymousGCA, 
 
 ---
 
-## 11. Cookie Policy - https://anonymousgca.eu/cookies
+## 12. Cookie Policy - https://anonymousgca.eu/cookies
 
 Plain-language notice on browser storage. The site's own code sets no cookies and runs no analytics, advertising, A/B testing or social tracking, so no cookie banner is shown. Cloudflare may set a strictly necessary bot-management cookie (for example __cf_bm) when its security features are active; Web Analytics is not enabled.
 
-Strictly necessary localStorage entries, written only when the related tool is opened: `university-exams` (grade simulator entries), `neon-grove-save-v1` (game progress, also clearable with the in-game Erase button), `pun-cache-v1` and `pun-trend-v1-7d`/`pun-trend-v1-30d`/`pun-trend-v1-365d` (cached electricity prices and history), and `pun-unit` (preferred price unit). All stay on the visitor's device, are never sent to the site, and cannot be read by other sites. External links and browser-side energy requests lead to third-party services with their own cookie policies. Storage can be removed from the browser's privacy settings; blocking it stops the tools remembering input but the rest of the site keeps working.
+Strictly necessary localStorage entries, written only when the related tool is opened: `university-exams` (grade simulator entries), `neon-grove-save-v1` (game progress, also clearable with the in-game Erase button), `pun-cache-v1` and `pun-trend-v1-7d`/`pun-trend-v1-30d`/`pun-trend-v1-365d` (cached electricity prices and history), `pun-unit` (preferred price unit), and `ral-stipendio-v1` (salary calculator settings). All stay on the visitor's device, are never sent to the site, and cannot be read by other sites. External links and browser-side energy requests lead to third-party services with their own cookie policies. Storage can be removed from the browser's privacy settings; blocking it stops the tools remembering input but the rest of the site keeps working.

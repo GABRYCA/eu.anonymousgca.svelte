@@ -1,7 +1,7 @@
 import { t } from './localize.js';
 
 /** @type {import('./localize.js').Localized} */
-export const updated = t('Last updated: 1 December 2026', 'Ultimo aggiornamento: 1 dicembre 2026');
+export const updated = t('Last updated: 14 December 2026', 'Ultimo aggiornamento: 14 dicembre 2026');
 
 /** @type {import('./localize.js').Localized} */
 export const title = t('Cookie Policy', 'Informativa sui cookie');
@@ -76,6 +76,13 @@ export const sections = [
 				detail: t(
 					'Your preferred price unit on the energy page (€/MWh or cents/kWh). Kept until you clear it.',
 					'Unità di misura preferita nella pagina energia (€/MWh o centesimi/kWh). Conservata finché non la cancelli.'
+				)
+			},
+			{
+				term: t('ral-stipendio-v1', 'ral-stipendio-v1'),
+				detail: t(
+					'Settings entered in the salary calculator (RAL to net): gross annual salary, number of payslips, tax year and surtax zone. Kept until you clear it.',
+					'Impostazioni inserite nel calcolatore stipendio da RAL a netto: RAL annua lorda, numero di mensilità, anno delle regole e zona delle addizionali. Conservate finché non le cancelli.'
 				)
 			}
 		],
