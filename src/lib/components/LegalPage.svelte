@@ -8,14 +8,15 @@
 	 * @typedef {{title: Localized, lead: Localized[], updated: Localized, sections: LegalSection[]}} LegalDocument
 	 */
 
-	/** @type {{document: LegalDocument, current: 'privacy' | 'cookies'}} */
-	let { document, current } = $props();
+	/** @type {{doc: LegalDocument, current: 'privacy' | 'cookies'}} */
+	let { doc, current } = $props();
 
 	/** @type {'en' | 'it'} */
 	let lang = $state('en');
 
 	// Keep the document language in sync with the visible translation so
 	// screen readers pronounce the selected text correctly.
+	// The legal prop is named doc, not document, so it never shadows the global document used below.
 	$effect(() => {
 		document.documentElement.lang = lang;
 	});
@@ -34,12 +35,12 @@
 	<div class="container-xxl mt-4 mt-md-5 mb-5">
 		<section class="page-hero legal-hero" use:scrollAnimation={{ animation: 'fade-up', duration: 400 }}>
 			<p class="label legal-hero__eyebrow">{legalLabel}</p>
-			<h1 class="page-hero__title">{text(document.title)}</h1>
-			{#each document.lead as paragraph, i (`lead-${i}`)}
+			<h1 class="page-hero__title">{text(doc.title)}</h1>
+			{#each doc.lead as paragraph, i (`lead-${i}`)}
 				<p class="page-hero__lead legal-hero__lead">{text(paragraph)}</p>
 			{/each}
 			<div class="legal-hero__meta">
-				<span class="text-mono">{text(document.updated)}</span>
+				<span class="text-mono">{text(doc.updated)}</span>
 				<div class="lang-switch" role="group" aria-label={langLabel}>
 					<button type="button" class:active={lang === 'en'} aria-pressed={lang === 'en'} onclick={() => (lang = 'en')}
 						>EN</button
@@ -54,14 +55,14 @@
 		<nav class="legal-toc" aria-label={tocLabel}>
 			<span class="label">{tocLabel}</span>
 			<ol>
-				{#each document.sections as section (section.id)}
+				{#each doc.sections as section (section.id)}
 					<li><a href={`#${section.id}`}>{text(section.heading)}</a></li>
 				{/each}
 			</ol>
 		</nav>
 
 		<div class="legal-body">
-			{#each document.sections as section (section.id)}
+			{#each doc.sections as section (section.id)}
 				<section class="legal-section" id={section.id} aria-labelledby={`${section.id}-heading`}>
 					<h2 class="legal-section__title" id={`${section.id}-heading`}>{text(section.heading)}</h2>
 					{#if section.paragraphs}

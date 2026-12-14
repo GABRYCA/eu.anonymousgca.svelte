@@ -1,6 +1,6 @@
 {
 	"name": "anonymousgca-website",
-	"version": "1.9.22",
+	"version": "1.9.23",
 	"private": true,
 	"packageManager": "bun@1.4.5",
 	"engines": {

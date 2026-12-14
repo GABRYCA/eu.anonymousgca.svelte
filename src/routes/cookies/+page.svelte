@@ -1,6 +1,6 @@
 <script>
 	import LegalPage from '#lib/components/LegalPage.svelte';
-	import * as document from '#lib/legal/cookies.js';
+	import * as legalDocument from '#lib/legal/cookies.js';
 </script>
 
-<LegalPage {document} current="cookies" />
+<LegalPage doc={legalDocument} current="cookies" />

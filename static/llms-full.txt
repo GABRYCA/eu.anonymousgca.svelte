@@ -30,6 +30,35 @@ Socials and Development:
 - Crypto/Web3 (Unstoppable Domain): https://ud.me/anonymousgca.crypto
 - Reddit: https://www.reddit.com/u/AnonymousGCA
 
+Selected work (numbered index, full catalogue on the Projects page):
+- 01 MZEYFILMS (live): https://mzeyfilms.com. Live website, SvelteKit and PocketBase.
+- 02 svelte-tooltip-gca (npm): https://www.npmjs.com/package/svelte-tooltip-gca. npm package, Svelte 5 action.
+- 03 MelanomaTNM (30/30): https://github.com/GABRYCA/MelanomaTNM. Mobile app, Kotlin Multiplatform and Firebase.
+- 04 ArtigianatoOnline (30 e lode): https://github.com/GABRYCA/ArtigianatoOnline. Full-stack marketplace, Node, Express, PostgreSQL, Docker.
+- 05 baan-c-vscode (extension): https://github.com/GABRYCA/baan-c-vscode. VS Code extension, 1,100+ API completions.
+Links below the index: All projects (/projects) and More on GitHub (https://github.com/GABRYCA?tab=repositories).
+
+Proof:
+- Code plate showing svelte-tooltip-gca in use on this site (the tooltip action import and a use:tooltip snippet lifting theme primaryTooltipTheme), badged npm, with a link to https://www.npmjs.com/package/svelte-tooltip-gca.
+- 500+ contributions to PrisonTeam/Prison, second top contributor: https://github.com/PrisonTeam/Prison.
+- 2 npm packages published, MIT licensed: svelte-tooltip-gca (v1.1.2) and svelte-elevenlabs (v0.6.2), both built for Svelte 5.
+- 3 exam projects graded 30 or above at the University of Insubria (30/30 twice and one 30 e lode). Link: /projects.
+
+Utilities:
+- Energia: a static SVG chart of the last 30 days of daily mean electricity prices (IT North, EUR/MWh) drawn at prerender time from the same baked history as the Energia page (static/data/energy-history.json, 400 days), with the 30 day mean, cheapest day and priciest day stated in text. Link: Open the live chart (/utility/energy).
+- Università (180 CFU, weighted average simulator): /utility/universita.
+- ADE (bit, memory and cache calculators): /utility/ade.
+- Neon Grove (three level pixel RPG in the browser): /utility/game.
+
+Timeline (Since 2018):
+- 2018: GitHub opens as GABRYCA.
+- 2025/26: Thesis year at Insubria, lecture notes published online.
+- 2026: BSc Computer Science, University of Insubria.
+- 2026: Two npm packages published for Svelte 5.
+- Now: Open to work.
+
+Closing band: a flat azure plane with a large "Open to work" heading, "Full-Stack web and mobile developer, based in Italy", a Get in touch link (/contacts) and a mailto link (anonymousgca@anonymousgca.eu).
+
 Marquee band across the site: Open to work, Full-Stack enthusiasts, University of Insubria, EU-based developer, RoboCup programmer.
 
 ---

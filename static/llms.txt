@@ -4,7 +4,7 @@
 
 ## Pages
 
-- [Home](https://anonymousgca.eu/): Introduction to AnonymousGCA: BSc graduate in Computer Science with experience on web and mobile development, Full-Stack. Lists skills, contact channels and socials (GitHub, YouTube, Reddit, Discord, Crypto/Web3 profile).
+- [Home](https://anonymousgca.eu/): Introduction to AnonymousGCA: BSc graduate in Computer Science with experience on web and mobile development, Full-Stack. Lists skills, contact channels and socials (GitHub, YouTube, Reddit, Discord, Crypto/Web3 profile). Below the fold the page continues with a numbered selected work index, a proof section (a svelte-tooltip-gca code sample plus verified figures: 500+ contributions to the open source PrisonTeam/Prison project, 2 npm packages published, 3 exam projects graded 30 or above), a 30 day electricity price chart drawn from the baked history, utility links, a timeline since 2018 and an Open to work band.
 - [Projects](https://anonymousgca.eu/projects): Live websites, Svelte packages and components, university work and developer tooling, open and sorted by most recent activity. Category filters, tech tags, grades, npm packages and a live preview for the websites.
 - [Contacts](https://anonymousgca.eu/contacts): Direct ways to reach AnonymousGCA: email, LinkedIn, GitHub, Discord, YouTube, Reddit, Web3 profile.
 - [Collection](https://anonymousgca.eu/collection): Raspberry Pi Zero 2W and Orange Pi Zero 2W single-board computer homelab: specs, usage, swap problems and lessons learned.
