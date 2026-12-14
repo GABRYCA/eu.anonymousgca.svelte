@@ -1,6 +1,6 @@
 {
 	"name": "anonymousgca-website",
-	"version": "1.9.24",
+	"version": "1.9.25",
 	"private": true,
 	"packageManager": "bun@1.4.5",
 	"engines": {
@@ -14,6 +14,7 @@
 		"build": "bun scripts/check-energy-history.mjs && vite build",
 		"data:energy": "bun scripts/fetch-energy-history.mjs",
 		"verify:ral": "bun scripts/verify-ral.mjs",
+		"verify:countries": "bun scripts/verify-salary-countries.mjs",
 		"preview": "vite preview",
 		"check": "svelte-kit sync && bun --no-env-file check --no-script && svelte-check --tsconfig ./jsconfig.json",
 		"check:types": "bun --no-env-file check --no-script",

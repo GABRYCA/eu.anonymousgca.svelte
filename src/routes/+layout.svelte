@@ -507,7 +507,6 @@
 			transform 0.35s var(--ease-out-expo),
 			opacity 0.25s ease,
 			visibility 0s linear 0s;
-		will-change: transform, opacity;
 	}
 
 	/* Only take part in view transitions when motion is welcome: under

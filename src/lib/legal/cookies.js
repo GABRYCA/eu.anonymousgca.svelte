@@ -81,8 +81,8 @@ export const sections = [
 			{
 				term: t('ral-stipendio-v1', 'ral-stipendio-v1'),
 				detail: t(
-					'Settings entered in the salary calculator (RAL to net): gross annual salary, number of payslips, tax year and surtax zone. Kept until you clear it.',
-					'Impostazioni inserite nel calcolatore stipendio da RAL a netto: RAL annua lorda, numero di mensilità, anno delle regole e zona delle addizionali. Conservate finché non le cancelli.'
+					'Settings entered in the salary calculator (RAL to net): gross annual salary, number of payslips, tax year, surtax zone, selected country and optional comparison country. Kept until you clear it.',
+					'Impostazioni inserite nel calcolatore stipendio da RAL a netto: stipendio lordo annuo, numero di mensilità, anno delle regole, zona delle addizionali, paese selezionato ed eventuale paese di confronto. Conservate finché non le cancelli.'
 				)
 			}
 		],
