@@ -114,7 +114,7 @@ h3 {
 }
 
 .ink-reveal {
-	/* --ink-duration is set inline by the scrollAnimation action so the
+	/* --ink-duration is set inline by the scrollAnimation attachment so the
        clip-path wipe always finishes together with the element's own
        opacity/transform reveal. */
 	animation: ink-reveal var(--ink-duration, 750ms) var(--ease-out-expo) both;

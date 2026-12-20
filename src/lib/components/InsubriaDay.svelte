@@ -1,4 +1,5 @@
 <script>
+	import { fromAction } from 'svelte/attachments';
 	import { tooltip } from 'svelte-tooltip-gca';
 	import { darkTooltipTheme } from '#lib/tooltipThemes.js';
 
@@ -63,10 +64,22 @@
 						><i class="fa fa-{mezzo.icona}" aria-hidden="true"></i>
 						{mezzo.nome}</td
 					>
-					<td use:tooltip={{ content: mezzo.luogoPartenza, placement: 'top', theme: darkTooltipTheme }}>
+					<td
+						{@attach fromAction(tooltip, () => ({
+							content: mezzo.luogoPartenza,
+							placement: 'top',
+							theme: darkTooltipTheme
+						}))}
+					>
 						{mezzo.oraPartenza}<span class="small d-block opacity-75">{mezzo.luogoPartenza}</span>
 					</td>
-					<td use:tooltip={{ content: mezzo.luogoArrivo, placement: 'top', theme: darkTooltipTheme }}>
+					<td
+						{@attach fromAction(tooltip, () => ({
+							content: mezzo.luogoArrivo,
+							placement: 'top',
+							theme: darkTooltipTheme
+						}))}
+					>
 						{mezzo.oraArrivo}<span class="small d-block opacity-75">{mezzo.luogoArrivo}</span>
 					</td>
 					<td>{durationMin(mezzo)} min</td>

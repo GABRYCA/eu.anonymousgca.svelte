@@ -1,5 +1,6 @@
 <script>
 	import { scrollAnimation } from '#lib/actions/scrollAnimation.js';
+	import { fromAction } from 'svelte/attachments';
 
 	const unitPowers = {
 		Byte: 0,
@@ -182,7 +183,10 @@
 
 <div class="ade-page">
 	<div class="container-xxl mt-4 mt-md-5 mb-4 mb-md-5">
-		<section class="page-hero mb-4 mb-md-5" use:scrollAnimation={{ animation: 'ink-up', duration: 600 }}>
+		<section
+			class="page-hero mb-4 mb-md-5"
+			{@attach fromAction(scrollAnimation, () => ({ animation: 'ink-up', duration: 600 }))}
+		>
 			<h1 class="ade-title page-hero__title">Architettura degli Elaboratori</h1>
 			<p class="page-hero__lead">
 				Calcolatori per ADE: bit per la memoria e per la cache, conversione bit↔byte, potenze di 2, indirizzamenti di
@@ -191,7 +195,10 @@
 		</section>
 
 		<div class="row g-3 g-md-4">
-			<div class="col-12 col-lg-6" use:scrollAnimation={{ animation: 'fade-up', duration: 350 }}>
+			<div
+				class="col-12 col-lg-6"
+				{@attach fromAction(scrollAnimation, () => ({ animation: 'fade-up', duration: 350 }))}
+			>
 				<div class="calc-card">
 					<header class="calc-card__header">
 						<h2 class="calc-card__title"><i class="fas fa-calculator" aria-hidden="true"></i> Bit Memoria/Cache</h2>
@@ -248,7 +255,10 @@
 				</div>
 			</div>
 
-			<div class="col-12 col-lg-6" use:scrollAnimation={{ animation: 'fade-up', duration: 350, delay: 60 }}>
+			<div
+				class="col-12 col-lg-6"
+				{@attach fromAction(scrollAnimation, () => ({ animation: 'fade-up', duration: 350, delay: 60 }))}
+			>
 				<div class="calc-card">
 					<header class="calc-card__header">
 						<h2 class="calc-card__title">
@@ -297,7 +307,10 @@
 		</div>
 
 		<div class="row g-3 g-md-4 mt-1">
-			<div class="col-12 col-lg-6" use:scrollAnimation={{ animation: 'fade-up', duration: 350 }}>
+			<div
+				class="col-12 col-lg-6"
+				{@attach fromAction(scrollAnimation, () => ({ animation: 'fade-up', duration: 350 }))}
+			>
 				<div class="calc-card">
 					<header class="calc-card__header">
 						<h2 class="calc-card__title"><i class="fas fa-superscript" aria-hidden="true"></i> Potenza di 2</h2>
@@ -346,7 +359,10 @@
 				</div>
 			</div>
 
-			<div class="col-12 col-lg-6" use:scrollAnimation={{ animation: 'fade-up', duration: 350, delay: 60 }}>
+			<div
+				class="col-12 col-lg-6"
+				{@attach fromAction(scrollAnimation, () => ({ animation: 'fade-up', duration: 350, delay: 60 }))}
+			>
 				<div class="calc-card">
 					<header class="calc-card__header">
 						<h2 class="calc-card__title"><i class="fas fa-memory" aria-hidden="true"></i> Memoria Totale</h2>
@@ -399,7 +415,10 @@
 		</div>
 
 		<div class="row g-3 g-md-4 mt-1">
-			<div class="col-12 col-lg-6" use:scrollAnimation={{ animation: 'fade-up', duration: 350 }}>
+			<div
+				class="col-12 col-lg-6"
+				{@attach fromAction(scrollAnimation, () => ({ animation: 'fade-up', duration: 350 }))}
+			>
 				<div class="calc-card">
 					<header class="calc-card__header">
 						<h2 class="calc-card__title">
@@ -463,7 +482,10 @@
 				</div>
 			</div>
 
-			<div class="col-12 col-lg-6" use:scrollAnimation={{ animation: 'fade-up', duration: 350, delay: 60 }}>
+			<div
+				class="col-12 col-lg-6"
+				{@attach fromAction(scrollAnimation, () => ({ animation: 'fade-up', duration: 350, delay: 60 }))}
+			>
 				<div class="calc-card">
 					<header class="calc-card__header">
 						<h2 class="calc-card__title">
@@ -517,13 +539,19 @@
 			</div>
 		</div>
 
-		<div class="section-heading mt-5" use:scrollAnimation={{ animation: 'fade-up', duration: 350 }}>
+		<div
+			class="section-heading mt-5"
+			{@attach fromAction(scrollAnimation, () => ({ animation: 'fade-up', duration: 350 }))}
+		>
 			<h2 id="binary-heading" class="section-heading__title">Calcolatori binari</h2>
 			<p class="section-heading__sub">Conversioni istantanee tra binario e decimale</p>
 		</div>
 
 		<div class="row g-3 g-md-4">
-			<div class="col-12 col-lg-6" use:scrollAnimation={{ animation: 'fade-up', duration: 350 }}>
+			<div
+				class="col-12 col-lg-6"
+				{@attach fromAction(scrollAnimation, () => ({ animation: 'fade-up', duration: 350 }))}
+			>
 				<div class="calc-card">
 					<header class="calc-card__header">
 						<h3 class="calc-card__title"><i class="fas fa-calculator" aria-hidden="true"></i> Binario → Decimale</h3>
@@ -555,7 +583,10 @@
 				</div>
 			</div>
 
-			<div class="col-12 col-lg-6" use:scrollAnimation={{ animation: 'fade-up', duration: 350, delay: 60 }}>
+			<div
+				class="col-12 col-lg-6"
+				{@attach fromAction(scrollAnimation, () => ({ animation: 'fade-up', duration: 350, delay: 60 }))}
+			>
 				<div class="calc-card">
 					<header class="calc-card__header">
 						<h3 class="calc-card__title"><i class="fas fa-calculator" aria-hidden="true"></i> Decimale → Binario</h3>
@@ -588,7 +619,10 @@
 			</div>
 		</div>
 
-		<p class="ade-note mt-4 mb-0 text-center" use:scrollAnimation={{ animation: 'fade-up', duration: 350 }}>
+		<p
+			class="ade-note mt-4 mb-0 text-center"
+			{@attach fromAction(scrollAnimation, () => ({ animation: 'fade-up', duration: 350 }))}
+		>
 			<i class="fas fa-circle-info me-1" aria-hidden="true"></i>
 			I calcoli sono pensati per gli esercizi di Architettura degli Elaboratori (Insubria) e restano solo sul tuo dispositivo.
 		</p>

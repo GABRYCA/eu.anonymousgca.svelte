@@ -1,4 +1,5 @@
 <script>
+	import { fromAction } from 'svelte/attachments';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { afterNavigate, onNavigate } from '$app/navigation';
@@ -229,8 +230,7 @@
 <div>
 	<header class="container-fluid px-0">
 		<nav
-			class="navbar fixed-top navbar-expand-lg navbar-dark"
-			class:navbar-hidden={navHidden}
+			class={['navbar fixed-top navbar-expand-lg navbar-dark', navHidden && 'navbar-hidden']}
 			aria-label="Primary navigation"
 		>
 			<div class="container-xxl">
@@ -239,8 +239,7 @@
 					<span class="brand-word">GCA</span>
 				</a>
 				<button
-					class="navbar-toggler menu-toggle"
-					class:open={menuOpen}
+					class={['navbar-toggler menu-toggle', menuOpen && 'open']}
 					type="button"
 					aria-controls="navbarNav"
 					aria-expanded={menuOpen}
@@ -249,36 +248,32 @@
 					><span class="menu-toggle__box" aria-hidden="true"><span></span><span></span><span></span></span>
 				</button>
 
-				<div class="collapse navbar-collapse" class:show={menuOpen} id="navbarNav">
+				<div class={['collapse navbar-collapse', menuOpen && 'show']} id="navbarNav">
 					<ul class="navbar-nav ms-auto">
 						<li class="nav-item">
 							<a
-								class="nav-link"
-								class:active={isActive('/')}
+								class={['nav-link', isActive('/') && 'active']}
 								href={resolve('/')}
 								aria-current={isActive('/') ? 'page' : undefined}>Home</a
 							>
 						</li>
 						<li class="nav-item">
 							<a
-								class="nav-link"
-								class:active={isActive('/contacts')}
+								class={['nav-link', isActive('/contacts') && 'active']}
 								href={resolve('/contacts')}
 								aria-current={isActive('/contacts') ? 'page' : undefined}>Contacts</a
 							>
 						</li>
 						<li class="nav-item">
 							<a
-								class="nav-link"
-								class:active={isActive('/projects')}
+								class={['nav-link', isActive('/projects') && 'active']}
 								href={resolve('/projects')}
 								aria-current={isActive('/projects') ? 'page' : undefined}>Projects</a
 							>
 						</li>
 						<li class="nav-item dropdown" onfocusout={handleUtilityFocusOut}>
 							<button
-								class="nav-link dropdown-toggle"
-								class:active={isActive('/utility')}
+								class={['nav-link dropdown-toggle', isActive('/utility') && 'active']}
 								type="button"
 								aria-expanded={utilityOpen}
 								aria-haspopup="true"
@@ -289,8 +284,7 @@
 								Utility
 							</button>
 							<ul
-								class="dropdown-menu dropdown-menu-dark dropdown-menu-end utility-dropdown"
-								class:show={utilityOpen}
+								class={['dropdown-menu dropdown-menu-dark dropdown-menu-end utility-dropdown', utilityOpen && 'show']}
 								id="utilityMenu"
 								aria-labelledby="utilityDropdown"
 							>
@@ -337,7 +331,11 @@
 								href="https://discord.gg/RSp2CSuMny"
 								target="_blank"
 								rel="noopener noreferrer"
-								use:tooltip={{ content: 'External Link', placement: 'bottom', theme: primaryTooltipTheme }}
+								{@attach fromAction(tooltip, () => ({
+									content: 'External Link',
+									placement: 'bottom',
+									theme: primaryTooltipTheme
+								}))}
 							>
 								Discord<i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></a
 							>
@@ -358,7 +356,7 @@
 		<div class="marquee" aria-hidden="true">
 			<div class="marquee__track">
 				{#each [false, true] as duplicate (duplicate)}
-					<div class="marquee__half" class:marquee__half--duplicate={duplicate} aria-hidden={duplicate}>
+					<div class={['marquee__half', duplicate && 'marquee__half--duplicate']} aria-hidden={duplicate}>
 						{#each [0, 1] as copy (copy)}
 							<span class="marquee__seq">
 								Open to work
@@ -395,7 +393,11 @@
 									href="https://github.com/GABRYCA"
 									target="_blank"
 									rel="noopener noreferrer"
-									use:tooltip={{ content: 'Open Github', placement: 'right', theme: primaryTooltipTheme }}>Github</a
+									{@attach fromAction(tooltip, () => ({
+										content: 'Open Github',
+										placement: 'right',
+										theme: primaryTooltipTheme
+									}))}>Github</a
 								>
 							</li>
 							<li>
@@ -403,14 +405,21 @@
 									href="https://discord.gg/RSp2CSuMny"
 									target="_blank"
 									rel="noopener noreferrer"
-									use:tooltip={{ content: 'Join Discord Server', placement: 'right', theme: primaryTooltipTheme }}
-									>Discord</a
+									{@attach fromAction(tooltip, () => ({
+										content: 'Join Discord Server',
+										placement: 'right',
+										theme: primaryTooltipTheme
+									}))}>Discord</a
 								>
 							</li>
 							<li>
 								<a
 									href="mailto:anonymousgca@anonymousgca.eu"
-									use:tooltip={{ content: 'Send Email', placement: 'right', theme: primaryTooltipTheme }}>Email</a
+									{@attach fromAction(tooltip, () => ({
+										content: 'Send Email',
+										placement: 'right',
+										theme: primaryTooltipTheme
+									}))}>Email</a
 								>
 							</li>
 							<li>
@@ -418,22 +427,31 @@
 									href="https://www.linkedin.com/in/gabriele-caretti-046408270/"
 									target="_blank"
 									rel="noopener noreferrer"
-									use:tooltip={{ content: 'View LinkedIn Profile', placement: 'right', theme: primaryTooltipTheme }}
-									>Linkedin</a
+									{@attach fromAction(tooltip, () => ({
+										content: 'View LinkedIn Profile',
+										placement: 'right',
+										theme: primaryTooltipTheme
+									}))}>Linkedin</a
 								>
 							</li>
 							<li>
 								<a
 									href={resolve('/collection')}
-									use:tooltip={{ content: 'Pi Collection', placement: 'right', theme: primaryTooltipTheme }}
-									>Collection</a
+									{@attach fromAction(tooltip, () => ({
+										content: 'Pi Collection',
+										placement: 'right',
+										theme: primaryTooltipTheme
+									}))}>Collection</a
 								>
 							</li>
 							<li>
 								<a
 									href={resolve('/insubria')}
-									use:tooltip={{ content: 'Insubria commutes', placement: 'right', theme: primaryTooltipTheme }}
-									>Insubria</a
+									{@attach fromAction(tooltip, () => ({
+										content: 'Insubria commutes',
+										placement: 'right',
+										theme: primaryTooltipTheme
+									}))}>Insubria</a
 								>
 							</li>
 						</ul>
@@ -444,15 +462,21 @@
 							<li>
 								<a
 									href={resolve('/privacy')}
-									use:tooltip={{ content: 'Privacy Policy', placement: 'right', theme: primaryTooltipTheme }}
-									>Privacy Policy</a
+									{@attach fromAction(tooltip, () => ({
+										content: 'Privacy Policy',
+										placement: 'right',
+										theme: primaryTooltipTheme
+									}))}>Privacy Policy</a
 								>
 							</li>
 							<li>
 								<a
 									href={resolve('/cookies')}
-									use:tooltip={{ content: 'Cookie Policy', placement: 'right', theme: primaryTooltipTheme }}
-									>Cookie Policy</a
+									{@attach fromAction(tooltip, () => ({
+										content: 'Cookie Policy',
+										placement: 'right',
+										theme: primaryTooltipTheme
+									}))}>Cookie Policy</a
 								>
 							</li>
 						</ul>

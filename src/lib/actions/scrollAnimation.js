@@ -1,4 +1,5 @@
 import { browser } from '$app/env';
+import { fromAction } from 'svelte/attachments';
 
 const animations = {
 	'fade-up': {
@@ -59,7 +60,9 @@ function showInstantly(element) {
 }
 
 /**
- * Svelte action for scroll-triggered reveal animations.
+ * Scroll-triggered reveal animations. Consumed as an attachment via
+ * `fromAction(scrollAnimation, () => ({ ... }))` at call sites, which keeps
+ * this update/destroy contract intact.
  * @param {HTMLElement} element
  * @param {Object} [options]
  * @param {string} [options.animation] - Animation preset name
@@ -207,7 +210,7 @@ export function scrollAnimation(element, options = {}) {
 	};
 }
 
-// Helper to build a pre-tuned scroll animation action
+// Helper to build a pre-tuned scroll animation attachment
 export function createScrollAnimation(animation, delay = 0, duration = 600) {
-	return (element) => scrollAnimation(element, { animation, delay, duration });
+	return fromAction(scrollAnimation, () => ({ animation, delay, duration }));
 }

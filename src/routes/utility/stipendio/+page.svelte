@@ -1,5 +1,6 @@
 <script>
 	import { onMount } from 'svelte';
+	import { fromAction } from 'svelte/attachments';
 	import { scrollAnimation } from '#lib/actions/scrollAnimation.js';
 	import {
 		calculateSalary,
@@ -758,16 +759,16 @@
 <div class="salary-page">
 	<div class="container-xxl mt-4 mt-md-5">
 		{#snippet countryPicker(kind, labelText)}
-			{@const isPrimaryPicker = kind === 'primary'}
-			{@const pickerPrefix = isPrimaryPicker ? 'country' : 'compare'}
-			{@const inputId = `${pickerPrefix}Input`}
-			{@const listId = `${pickerPrefix}List`}
-			{@const pickerQuery = isPrimaryPicker ? countryQuery : compareQuery}
-			{@const pickerOpen = isPrimaryPicker ? countryOpen : compareOpen}
-			{@const pickerActive = isPrimaryPicker ? countryActive : compareActive}
-			{@const pickerFiltered = isPrimaryPicker ? filteredCountries : filteredCompareCountries}
-			{@const pickerActiveItem = pickerFiltered[pickerActive] ?? null}
-			{@const pickerSelectedId = isPrimaryPicker ? countryId : compareCountryId}
+			{const isPrimaryPicker = $derived(kind === 'primary')}
+			{const pickerPrefix = $derived(isPrimaryPicker ? 'country' : 'compare')}
+			{const inputId = $derived(`${pickerPrefix}Input`)}
+			{const listId = $derived(`${pickerPrefix}List`)}
+			{const pickerQuery = $derived(isPrimaryPicker ? countryQuery : compareQuery)}
+			{const pickerOpen = $derived(isPrimaryPicker ? countryOpen : compareOpen)}
+			{const pickerActive = $derived(isPrimaryPicker ? countryActive : compareActive)}
+			{const pickerFiltered = $derived(isPrimaryPicker ? filteredCountries : filteredCompareCountries)}
+			{const pickerActiveItem = $derived(pickerFiltered[pickerActive] ?? null)}
+			{const pickerSelectedId = $derived(isPrimaryPicker ? countryId : compareCountryId)}
 			<label class="form-label fw-bold" for={inputId}>{labelText}</label>
 			<div class="country-picker" data-country-picker={kind} onfocusout={(event) => handleCountryFocusOut(kind, event)}>
 				<div class="country-input-wrap">
@@ -820,7 +821,7 @@
 									id={`${pickerPrefix}-option-${country.id}`}
 									role="option"
 									aria-selected={country.id === pickerSelectedId}
-									class:is-active={index === pickerActive}
+									class={[index === pickerActive && 'is-active']}
 									onmousedown={(event) => event.preventDefault()}
 									onmouseenter={() => setPickerActive(kind, index)}
 									onclick={() => selectCountry(kind, country)}
@@ -836,7 +837,10 @@
 			</div>
 		{/snippet}
 
-		<section class="page-hero text-center mb-4 mb-md-5" use:scrollAnimation={{ animation: 'fade-up', duration: 350 }}>
+		<section
+			class="page-hero text-center mb-4 mb-md-5"
+			{@attach fromAction(scrollAnimation, () => ({ animation: 'fade-up', duration: 350 }))}
+		>
 			<h1 class="salary-title page-hero__title mb-3">Stipendio</h1>
 			<p class="page-hero__lead mx-auto">
 				{#if isItaly}
@@ -868,7 +872,7 @@
 		<section
 			class="card salary-card country-bar mb-4"
 			aria-label="Selezione del paese"
-			use:scrollAnimation={{ animation: 'fade-up', duration: 350 }}
+			{@attach fromAction(scrollAnimation, () => ({ animation: 'fade-up', duration: 350 }))}
 		>
 			<div class="card-body country-bar__body">
 				<div class="country-field">
@@ -890,7 +894,7 @@
 			<section
 				class="card salary-card compare-strip mb-4"
 				aria-label="Confronto a parità di lordo"
-				use:scrollAnimation={{ animation: 'fade-up', duration: 350 }}
+				{@attach fromAction(scrollAnimation, () => ({ animation: 'fade-up', duration: 350 }))}
 			>
 				<div class="card-header salary-card__head">
 					<h2 class="h5 mb-0">Confronto a parità di lordo</h2>
@@ -948,7 +952,7 @@
 		<!-- Chart card -->
 		<section
 			class="card salary-card mb-4"
-			use:scrollAnimation={{ animation: 'fade-up', duration: 350 }}
+			{@attach fromAction(scrollAnimation, () => ({ animation: 'fade-up', duration: 350 }))}
 			aria-label="Grafico del netto al crescere della RAL"
 		>
 			<div class="card-header salary-card__head">
@@ -956,13 +960,13 @@
 				<div class="salary-toggle" role="group" aria-label="Valore mostrato nel grafico">
 					<button
 						type="button"
-						class:active={chartMode === 'mensile'}
+						class={[chartMode === 'mensile' && 'active']}
 						aria-pressed={chartMode === 'mensile'}
 						onclick={() => (chartMode = 'mensile')}>Per busta</button
 					>
 					<button
 						type="button"
-						class:active={chartMode === 'annuo'}
+						class={[chartMode === 'annuo' && 'active']}
 						aria-pressed={chartMode === 'annuo'}
 						onclick={() => (chartMode = 'annuo')}>Annuo</button
 					>
@@ -1077,7 +1081,7 @@
 		</section>
 
 		<!-- Stats -->
-		<div class="row gy-3 mb-4" use:scrollAnimation={{ animation: 'fade-up', duration: 350 }}>
+		<div class="row gy-3 mb-4" {@attach fromAction(scrollAnimation, () => ({ animation: 'fade-up', duration: 350 }))}>
 			<div class="col-6 col-lg-3">
 				<div class="salary-stat text-center h-100">
 					<div class="stat-value text-mono">
@@ -1136,7 +1140,10 @@
 
 		<!-- Calculator and breakdown -->
 		<div class="row gy-4 mb-4">
-			<div class="col-12 col-lg-4" use:scrollAnimation={{ animation: 'fade-up', duration: 350 }}>
+			<div
+				class="col-12 col-lg-4"
+				{@attach fromAction(scrollAnimation, () => ({ animation: 'fade-up', duration: 350 }))}
+			>
 				<div class="card salary-card h-100">
 					<div class="card-header salary-card__head">
 						<h2 class="h5 mb-0">
@@ -1209,19 +1216,19 @@
 								<div class="salary-toggle" role="group" aria-labelledby="mensilitaLabel">
 									<button
 										type="button"
-										class:active={mensilita === 12}
+										class={[mensilita === 12 && 'active']}
 										aria-pressed={mensilita === 12}
 										onclick={() => (mensilita = 12)}>12</button
 									>
 									<button
 										type="button"
-										class:active={mensilita === 13}
+										class={[mensilita === 13 && 'active']}
 										aria-pressed={mensilita === 13}
 										onclick={() => (mensilita = 13)}>13</button
 									>
 									<button
 										type="button"
-										class:active={mensilita === 14}
+										class={[mensilita === 14 && 'active']}
 										aria-pressed={mensilita === 14}
 										onclick={() => (mensilita = 14)}>14</button
 									>
@@ -1233,13 +1240,13 @@
 								<div class="salary-toggle" role="group" aria-labelledby="yearLabel">
 									<button
 										type="button"
-										class:active={year === 2025}
+										class={[year === 2025 && 'active']}
 										aria-pressed={year === 2025}
 										onclick={() => (year = 2025)}>2025</button
 									>
 									<button
 										type="button"
-										class:active={year === 2026}
+										class={[year === 2026 && 'active']}
 										aria-pressed={year === 2026}
 										onclick={() => (year = 2026)}>2026</button
 									>
@@ -1293,11 +1300,11 @@
 								aria-label={isItaly
 									? `Netto per busta paga. ${nettoInfoText}`
 									: `Netto medio mensile. ${estimateTooltipText}`}
-								use:tooltip={{
+								{@attach fromAction(tooltip, () => ({
 									content: estimateTooltipText,
 									placement: 'top',
 									theme: { ...primaryTooltipTheme, maxWidth: '320px' }
-								}}
+								}))}
 							>
 								{#if isItaly}
 									Netto per busta paga<i class="fas fa-circle-info ms-1" aria-hidden="true"></i>
@@ -1318,7 +1325,10 @@
 				</div>
 			</div>
 
-			<div class="col-12 col-lg-8" use:scrollAnimation={{ animation: 'fade-up', duration: 350 }}>
+			<div
+				class="col-12 col-lg-8"
+				{@attach fromAction(scrollAnimation, () => ({ animation: 'fade-up', duration: 350 }))}
+			>
 				<div class="card salary-card h-100">
 					<div class="card-header salary-card__head">
 						<h2 class="h5 mb-0">
@@ -1338,9 +1348,11 @@
 								<tbody>
 									{#each displayRows as row (row.id)}
 										<tr
-											class:row-subtotal={row.kind === 'subtotal'}
-											class:row-total={row.kind === 'total'}
-											class:row-muted={row.kind === 'muted'}
+											class={[
+												row.kind === 'subtotal' && 'row-subtotal',
+												row.kind === 'total' && 'row-total',
+												row.kind === 'muted' && 'row-muted'
+											]}
 										>
 											<th scope="row">
 												{row.label}
@@ -1382,7 +1394,10 @@
 
 		{#if isItaly}
 			<!-- Comparison -->
-			<section class="card salary-card mb-4" use:scrollAnimation={{ animation: 'fade-up', duration: 350 }}>
+			<section
+				class="card salary-card mb-4"
+				{@attach fromAction(scrollAnimation, () => ({ animation: 'fade-up', duration: 350 }))}
+			>
 				<div class="card-header salary-card__head">
 					<h2 class="h5 mb-0">
 						<i class="fas fa-arrow-trend-up me-2 text-accent" aria-hidden="true"></i>Dove sei rispetto alla media
@@ -1435,7 +1450,7 @@
 							</thead>
 							<tbody>
 								{#each sectorRows as preset (preset.id)}
-									<tr class:row-close={preset.id === closestSectorId}>
+									<tr class={[preset.id === closestSectorId && 'row-close']}>
 										<th scope="row">
 											{preset.label}
 											{#if preset.id === closestSectorId}
@@ -1467,7 +1482,10 @@
 
 		<div class="row">
 			<div class="col-12">
-				<div class="disclaimer-section text-center" use:scrollAnimation={{ animation: 'fade-up', duration: 350 }}>
+				<div
+					class="disclaimer-section text-center"
+					{@attach fromAction(scrollAnimation, () => ({ animation: 'fade-up', duration: 350 }))}
+				>
 					<small class="text-muted disclaimer-text">
 						<i class="fas fa-circle-info me-1" aria-hidden="true"></i>
 						{#if isItaly}

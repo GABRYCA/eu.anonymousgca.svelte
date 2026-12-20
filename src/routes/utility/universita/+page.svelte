@@ -1,6 +1,7 @@
 <script>
 	import { onMount } from 'svelte';
 	import { scrollAnimation } from '#lib/actions/scrollAnimation.js';
+	import { fromAction } from 'svelte/attachments';
 
 	let exams = $state([]);
 	let currentExam = $state({
@@ -165,7 +166,7 @@
 			<div class="col-12">
 				<section
 					class="page-hero text-center mb-4 mb-md-5"
-					use:scrollAnimation={{ animation: 'fade-up', duration: 350 }}
+					{@attach fromAction(scrollAnimation, () => ({ animation: 'fade-up', duration: 350 }))}
 				>
 					<h1 class="university-title page-hero__title mb-3">Simulatore Laurea Università</h1>
 					<p class="page-hero__lead mx-auto">
@@ -211,7 +212,7 @@
 				</section>
 
 				<!-- Instructions Section -->
-				<div class="col-12 mb-4" use:scrollAnimation={{ animation: 'fade-up', duration: 350 }}>
+				<div class="col-12 mb-4" {@attach fromAction(scrollAnimation, () => ({ animation: 'fade-up', duration: 350 }))}>
 					<div class="card border-custom bg-dark bg-opacity-75 info-panel">
 						<div class="card-header bg-transparent border-bottom-0 pt-3">
 							<h2 class="h5 mb-0">
@@ -272,7 +273,10 @@
 		<div class="row gy-4">
 			<!-- Form (fade-up: vertical motion never pushes past the viewport edge,
                  unlike horizontal slides which caused x-overflow on mobile) -->
-			<div class="col-12 col-lg-6" use:scrollAnimation={{ animation: 'fade-up', duration: 350 }}>
+			<div
+				class="col-12 col-lg-6"
+				{@attach fromAction(scrollAnimation, () => ({ animation: 'fade-up', duration: 350 }))}
+			>
 				<div class="card border-custom bg-dark bg-opacity-75 h-100">
 					<div class="card-header bg-transparent border-bottom-0 pt-3">
 						<h2 class="h4 mb-0">
@@ -357,7 +361,10 @@
 			</div>
 
 			<!-- Statistics (fade-up: see note above) -->
-			<div class="col-12 col-lg-6" use:scrollAnimation={{ animation: 'fade-up', duration: 350 }}>
+			<div
+				class="col-12 col-lg-6"
+				{@attach fromAction(scrollAnimation, () => ({ animation: 'fade-up', duration: 350 }))}
+			>
 				<div class="card border-custom bg-dark bg-opacity-75 h-100">
 					<div class="card-header bg-transparent border-bottom-0 pt-3">
 						<h2 class="h4 mb-0">
@@ -472,7 +479,7 @@
 		<!-- Exams -->
 		{#if exams.length > 0}
 			<div class="row mt-4">
-				<div class="col-12" use:scrollAnimation={{ animation: 'fade-up', duration: 350 }}>
+				<div class="col-12" {@attach fromAction(scrollAnimation, () => ({ animation: 'fade-up', duration: 350 }))}>
 					<div class="card border-custom bg-dark bg-opacity-75">
 						<div
 							class="card-header bg-transparent border-bottom-0 pt-3 d-flex justify-content-between align-items-center"
@@ -563,7 +570,10 @@
 		<!-- Disclaimer -->
 		<div class="row mt-4">
 			<div class="col-12">
-				<div class="disclaimer-section text-center" use:scrollAnimation={{ animation: 'fade-up', duration: 350 }}>
+				<div
+					class="disclaimer-section text-center"
+					{@attach fromAction(scrollAnimation, () => ({ animation: 'fade-up', duration: 350 }))}
+				>
 					<small class="text-muted disclaimer-text">
 						<i class="fas fa-exclamation-triangle me-1"></i>
 						I calcoli e le proiezioni mostrate sono puramente indicativi e possono contenere errori. Non si assumono responsabilità

@@ -5,16 +5,19 @@
 	import rpihero from '#lib/images/raspberry-zero2-hero.webp';
 	import rpicloseup from '#lib/images/raspberry-zero2-close-up.webp';
 	import { scrollAnimation } from '#lib/actions/scrollAnimation.js';
+	import { fromAction } from 'svelte/attachments';
 </script>
 
 <div class="container-xxl">
 	<div class="row justify-content-center mt-4">
 		<div class="col text-center">
-			<h1 class="h1 title mt-4 mb-4" use:scrollAnimation={{ animation: 'fade-up' }}>The Collection of Pi:</h1>
+			<h1 class="h1 title mt-4 mb-4" {@attach fromAction(scrollAnimation, () => ({ animation: 'fade-up' }))}>
+				The Collection of Pi:
+			</h1>
 		</div>
 	</div>
 
-	<div class="row mt-4" use:scrollAnimation={{ animation: 'fade-up' }}>
+	<div class="row mt-4" {@attach fromAction(scrollAnimation, () => ({ animation: 'fade-up' }))}>
 		<!-- Raspberry Pi Zero 2W Info-->
 		<div class="col-12 col-md-7 bg-black bg-opacity-50 p-4 pb-2 rounded-5 raspberry">
 			<div class="row">

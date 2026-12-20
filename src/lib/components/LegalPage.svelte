@@ -1,4 +1,5 @@
 <script>
+	import { fromAction } from 'svelte/attachments';
 	import { resolve } from '$app/paths';
 	import { scrollAnimation } from '#lib/actions/scrollAnimation.js';
 
@@ -33,7 +34,10 @@
 
 <div class="legal-page">
 	<div class="container-xxl mt-4 mt-md-5 mb-5">
-		<section class="page-hero legal-hero" use:scrollAnimation={{ animation: 'fade-up', duration: 400 }}>
+		<section
+			class="page-hero legal-hero"
+			{@attach fromAction(scrollAnimation, () => ({ animation: 'fade-up', duration: 400 }))}
+		>
 			<p class="label legal-hero__eyebrow">{legalLabel}</p>
 			<h1 class="page-hero__title">{text(doc.title)}</h1>
 			{#each doc.lead as paragraph, i (`lead-${i}`)}
@@ -42,11 +46,17 @@
 			<div class="legal-hero__meta">
 				<span class="text-mono">{text(doc.updated)}</span>
 				<div class="lang-switch" role="group" aria-label={langLabel}>
-					<button type="button" class:active={lang === 'en'} aria-pressed={lang === 'en'} onclick={() => (lang = 'en')}
-						>EN</button
+					<button
+						type="button"
+						class={[lang === 'en' && 'active']}
+						aria-pressed={lang === 'en'}
+						onclick={() => (lang = 'en')}>EN</button
 					>
-					<button type="button" class:active={lang === 'it'} aria-pressed={lang === 'it'} onclick={() => (lang = 'it')}
-						>IT</button
+					<button
+						type="button"
+						class={[lang === 'it' && 'active']}
+						aria-pressed={lang === 'it'}
+						onclick={() => (lang = 'it')}>IT</button
 					>
 				</div>
 			</div>
@@ -107,12 +117,12 @@
 		<nav class="legal-related" aria-label={lang === 'en' ? 'Related legal pages' : 'Pagine legali correlate'}>
 			<a
 				href={resolve('/privacy')}
-				class:current={current === 'privacy'}
+				class={[current === 'privacy' && 'current']}
 				aria-current={current === 'privacy' ? 'page' : undefined}>{privacyLabel}</a
 			>
 			<a
 				href={resolve('/cookies')}
-				class:current={current === 'cookies'}
+				class={[current === 'cookies' && 'current']}
 				aria-current={current === 'cookies' ? 'page' : undefined}>{cookiesLabel}</a
 			>
 		</nav>

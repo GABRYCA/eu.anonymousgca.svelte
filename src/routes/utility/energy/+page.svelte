@@ -1,5 +1,6 @@
 <script>
 	import { onMount } from 'svelte';
+	import { fromAction } from 'svelte/attachments';
 	import { browser } from '$app/env';
 	import { asset } from '$app/paths';
 	import { scrollAnimation } from '#lib/actions/scrollAnimation.js';
@@ -555,7 +556,10 @@
 
 <div class="energy-page">
 	<div class="container-xxl mt-4 mt-md-5">
-		<section class="page-hero text-center mb-4 mb-md-5" use:scrollAnimation={{ animation: 'fade-up', duration: 350 }}>
+		<section
+			class="page-hero text-center mb-4 mb-md-5"
+			{@attach fromAction(scrollAnimation, () => ({ animation: 'fade-up', duration: 350 }))}
+		>
 			<h1 class="energy-title page-hero__title mb-3">Elettricità</h1>
 			<p class="page-hero__lead mx-auto">Costo orario elettricità in Italia, basato su (MGP).</p>
 			<div class="hero-badges">
@@ -583,7 +587,7 @@
 		<!-- Chart card -->
 		<section
 			class="card energy-card mb-4"
-			use:scrollAnimation={{ animation: 'fade-up', duration: 350 }}
+			{@attach fromAction(scrollAnimation, () => ({ animation: 'fade-up', duration: 350 }))}
 			aria-label="Grafico prezzi orari"
 		>
 			<div class="card-header energy-card__head">
@@ -593,8 +597,7 @@
 							<button
 								type="button"
 								aria-pressed={d.date === selected?.date}
-								class="day-tab"
-								class:active={d.date === selected?.date}
+								class={['day-tab', d.date === selected?.date && 'active']}
 								onclick={() => {
 									selectedDate = d.date;
 									hoverIndex = null;
@@ -622,28 +625,28 @@
 					<div class="range-toggle" role="group" aria-label="Intervallo di tempo">
 						<button
 							type="button"
-							class:active={range === '3g'}
+							class={[range === '3g' && 'active']}
 							aria-pressed={range === '3g'}
 							onclick={() => selectRange('3g')}
 							>3 gg
 						</button>
 						<button
 							type="button"
-							class:active={range === '7g'}
+							class={[range === '7g' && 'active']}
 							aria-pressed={range === '7g'}
 							onclick={() => selectRange('7g')}
 							>7 gg
 						</button>
 						<button
 							type="button"
-							class:active={range === '30g'}
+							class={[range === '30g' && 'active']}
 							aria-pressed={range === '30g'}
 							onclick={() => selectRange('30g')}
 							>30 gg
 						</button>
 						<button
 							type="button"
-							class:active={range === '12m'}
+							class={[range === '12m' && 'active']}
 							aria-pressed={range === '12m'}
 							onclick={() => selectRange('12m')}
 							>12 mesi
@@ -652,14 +655,14 @@
 					<div class="unit-toggle" role="group" aria-label="Unità di misura">
 						<button
 							type="button"
-							class:active={unit === 'eur-mwh'}
+							class={[unit === 'eur-mwh' && 'active']}
 							aria-pressed={unit === 'eur-mwh'}
 							onclick={() => (unit = 'eur-mwh')}
 							>€/MWh
 						</button>
 						<button
 							type="button"
-							class:active={unit === 'ckwh'}
+							class={[unit === 'ckwh' && 'active']}
 							aria-pressed={unit === 'ckwh'}
 							onclick={() => (unit = 'ckwh')}
 							>c€/kWh
@@ -750,10 +753,12 @@
 											cx={p.x}
 											cy={p.y}
 											r={p.i === hoverIndex ? 5 : p.i === selected.maxHour ? 4 : p.i === selected.minHour ? 4 : 0.1}
-											class="dot"
-											class:dot--max={p.i === selected.maxHour}
-											class:dot--min={p.i === selected.minHour}
-											class:dot--hover={p.i === hoverIndex}
+											class={[
+												'dot',
+												p.i === selected.maxHour && 'dot--max',
+												p.i === selected.minHour && 'dot--min',
+												p.i === hoverIndex && 'dot--hover'
+											]}
 										></circle>
 									{/if}
 								{/each}
@@ -858,8 +863,7 @@
 											cx={p.x}
 											cy={p.y}
 											r={p.i === trendHover ? 5 : trendChart.pts.length > 40 ? 1.5 : 2.5}
-											class="dot"
-											class:dot--hover={p.i === trendHover}
+											class={['dot', p.i === trendHover && 'dot--hover']}
 										></circle>
 									{/if}
 								{/each}
@@ -885,10 +889,10 @@
 									<strong>{trendTipTitle(/** @type {number} */ (trendHover))}</strong>
 									<span class="text-mono">{trendTipValue(/** @type {number} */ (trendHover))}</span>
 									{#if range === '12m'}
-										{@const tm = monthly[/** @type {number} */ (trendHover)]}
+										{const tm = $derived(monthly[/** @type {number} */ (trendHover)])}
 										{#if tm}<small>min {formatPrice(tm.min, unit)} · max {formatPrice(tm.max, unit)}</small>{/if}
 									{:else}
-										{@const td = trend[/** @type {number} */ (trendHover)]}
+										{const td = $derived(trend[/** @type {number} */ (trendHover)])}
 										{#if td}<small>min {formatPrice(td.min, unit)} · max {formatPrice(td.max, unit)}</small>{/if}
 									{/if}
 								</div>
@@ -926,7 +930,10 @@
 		<!-- Stats -->
 		{#if (range === '3g' && selected) || (isTrend && periodStats)}
 			{#if range === '3g' && selected}
-				<div class="row gy-3 mb-4" use:scrollAnimation={{ animation: 'fade-up', duration: 350 }}>
+				<div
+					class="row gy-3 mb-4"
+					{@attach fromAction(scrollAnimation, () => ({ animation: 'fade-up', duration: 350 }))}
+				>
 					<div class="col-6 col-lg-3">
 						<div class="stat-card text-center h-100">
 							<div class="stat-value text-mono">{formatPrice(selected.avg, unit)}</div>
@@ -959,7 +966,10 @@
 					</div>
 				</div>
 			{:else if periodStats}
-				<div class="row gy-3 mb-4" use:scrollAnimation={{ animation: 'fade-up', duration: 350 }}>
+				<div
+					class="row gy-3 mb-4"
+					{@attach fromAction(scrollAnimation, () => ({ animation: 'fade-up', duration: 350 }))}
+				>
 					<div class="col-6 col-lg-3">
 						<div class="stat-card text-center h-100">
 							<div class="stat-value text-mono">{formatPrice(periodStats.avg, unit)}</div>
@@ -993,7 +1003,10 @@
 
 			<!-- Estimator + table -->
 			<div class="row gy-4 mb-4">
-				<div class="col-12 col-lg-4" use:scrollAnimation={{ animation: 'fade-up', duration: 350 }}>
+				<div
+					class="col-12 col-lg-4"
+					{@attach fromAction(scrollAnimation, () => ({ animation: 'fade-up', duration: 350 }))}
+				>
 					<div class="card energy-card h-100">
 						<div class="card-header energy-card__head">
 							<h2 class="h5 mb-0"><i class="fas fa-plug-circle-bolt me-2 text-accent"></i>Calcolatore spesa</h2>
@@ -1040,7 +1053,10 @@
 					</div>
 				</div>
 
-				<div class="col-12 col-lg-8" use:scrollAnimation={{ animation: 'fade-up', duration: 350 }}>
+				<div
+					class="col-12 col-lg-8"
+					{@attach fromAction(scrollAnimation, () => ({ animation: 'fade-up', duration: 350 }))}
+				>
 					<div class="card energy-card h-100">
 						<div class="card-header energy-card__head">
 							<h2 class="h5 mb-0">
@@ -1071,10 +1087,12 @@
 										{#if range === '3g' && selected}
 											{#each hourly as price, h (h)}
 												<tr
-													class:row-now={isToday && h === nowHour}
-													class:row-min={h === selected.minHour}
-													class:row-max={h === selected.maxHour}
-													class:row-cheap={cheap3h && h >= cheap3h.startHour && h < cheap3h.startHour + 3}
+													class={[
+														isToday && h === nowHour && 'row-now',
+														h === selected.minHour && 'row-min',
+														h === selected.maxHour && 'row-max',
+														cheap3h && h >= cheap3h.startHour && h < cheap3h.startHour + 3 && 'row-cheap'
+													]}
 												>
 													<th scope="row" class="text-mono">{hourRange(h)}</th>
 													<td class="text-end text-mono">
@@ -1094,8 +1112,10 @@
 										{:else if range === '12m'}
 											{#each monthly as m (m.month)}
 												<tr
-													class:row-min={periodStats && m.avg === periodStats.minVal}
-													class:row-max={periodStats && m.avg === periodStats.maxVal}
+													class={[
+														periodStats && m.avg === periodStats.minVal && 'row-min',
+														periodStats && m.avg === periodStats.maxVal && 'row-max'
+													]}
 												>
 													<th scope="row" class="text-mono">{monthLabel(m.month)}</th>
 													<td class="text-end text-mono">
@@ -1122,8 +1142,10 @@
 										{:else}
 											{#each trend as d (d.date)}
 												<tr
-													class:row-min={periodStats && d.avg === periodStats.minVal}
-													class:row-max={periodStats && d.avg === periodStats.maxVal}
+													class={[
+														periodStats && d.avg === periodStats.minVal && 'row-min',
+														periodStats && d.avg === periodStats.maxVal && 'row-max'
+													]}
 												>
 													<th scope="row" class="text-mono"
 														>{dayLabel(d.date)} <small class="text-muted">{d.date.slice(5)}</small>
@@ -1161,7 +1183,10 @@
 
 		<div class="row">
 			<div class="col-12">
-				<div class="disclaimer-section text-center" use:scrollAnimation={{ animation: 'fade-up', duration: 350 }}>
+				<div
+					class="disclaimer-section text-center"
+					{@attach fromAction(scrollAnimation, () => ({ animation: 'fade-up', duration: 350 }))}
+				>
 					<small class="text-muted disclaimer-text">
 						<i class="fas fa-circle-info me-1"></i>
 						Valori a scopo informativo (materia energia, IVA e oneri esclusi), non costituiscono la bolletta. Fonte dati:

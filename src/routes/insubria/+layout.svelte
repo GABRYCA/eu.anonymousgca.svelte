@@ -15,40 +15,35 @@
 <div class="row justify-content-around border-bottom border-light-subtle pt-3 pb-2 mb-4 shadow">
 	<div class="col-auto">
 		<a
-			class="btn btn-outline-light"
-			class:active={isActive('/insubria/lunedi')}
+			class={['btn btn-outline-light', isActive('/insubria/lunedi') && 'active']}
 			href={resolve('/insubria/lunedi')}
 			aria-current={isActive('/insubria/lunedi') ? 'page' : undefined}>Lunedì</a
 		>
 	</div>
 	<div class="col-auto">
 		<a
-			class="btn btn-outline-light"
-			class:active={isActive('/insubria/martedi')}
+			class={['btn btn-outline-light', isActive('/insubria/martedi') && 'active']}
 			href={resolve('/insubria/martedi')}
 			aria-current={isActive('/insubria/martedi') ? 'page' : undefined}>Martedì</a
 		>
 	</div>
 	<div class="col-auto">
 		<a
-			class="btn btn-outline-light"
-			class:active={isActive('/insubria/mercoledi')}
+			class={['btn btn-outline-light', isActive('/insubria/mercoledi') && 'active']}
 			href={resolve('/insubria/mercoledi')}
 			aria-current={isActive('/insubria/mercoledi') ? 'page' : undefined}>Mercoledì</a
 		>
 	</div>
 	<div class="col-auto mt-2 mt-sm-0">
 		<a
-			class="btn btn-outline-light"
-			class:active={isActive('/insubria/giovedi')}
+			class={['btn btn-outline-light', isActive('/insubria/giovedi') && 'active']}
 			href={resolve('/insubria/giovedi')}
 			aria-current={isActive('/insubria/giovedi') ? 'page' : undefined}>Giovedì</a
 		>
 	</div>
 	<div class="col-auto mt-2 mt-sm-0">
 		<a
-			class="btn btn-outline-light"
-			class:active={isActive('/insubria/venerdi')}
+			class={['btn btn-outline-light', isActive('/insubria/venerdi') && 'active']}
 			href={resolve('/insubria/venerdi')}
 			aria-current={isActive('/insubria/venerdi') ? 'page' : undefined}>Venerdì</a
 		>

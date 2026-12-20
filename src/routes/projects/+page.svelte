@@ -1,6 +1,7 @@
 <script>
 	import RuleBand from '#lib/components/RuleBand.svelte';
 	import { scrollAnimation } from '#lib/actions/scrollAnimation.js';
+	import { fromAction } from 'svelte/attachments';
 	import { onMount } from 'svelte';
 	import { quintOut } from 'svelte/easing';
 	import { fly } from 'svelte/transition';
@@ -103,7 +104,10 @@
 
 <div class="projects-page">
 	<div class="container-xxl">
-		<section class="projects-hero" use:scrollAnimation={{ animation: 'ink-up', duration: 700 }}>
+		<section
+			class="projects-hero"
+			{@attach fromAction(scrollAnimation, () => ({ animation: 'ink-up', duration: 700 }))}
+		>
 			<h1 class="display-title projects-title">Projects</h1>
 			<p class="projects-hero__lead">
 				Live websites, Svelte packages and components, university work and developer tooling. Everything here is shipped
@@ -126,8 +130,7 @@
 					{#each kinds as kind (kind.id)}
 						<button
 							type="button"
-							class="filter"
-							class:is-active={activeKind === kind.id}
+							class={['filter', activeKind === kind.id && 'is-active']}
 							aria-pressed={activeKind === kind.id}
 							onclick={() => selectKind(kind.id)}
 						>
@@ -143,10 +146,9 @@
 
 			<div class="project-grid">
 				{#each filtered as project, i (project.url)}
-					{@const isOpen = !!expanded[project.url]}
+					{const isOpen = $derived(!!expanded[project.url])}
 					<article
-						class="project-card"
-						class:is-open={isOpen}
+						class={['project-card', isOpen && 'is-open']}
 						in:fly={{
 							y: reducedMotion ? 0 : 18,
 							duration: reducedMotion ? 0 : 320,

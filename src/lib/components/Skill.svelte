@@ -1,4 +1,5 @@
 <script>
+	import { fromAction } from 'svelte/attachments';
 	import { scrollAnimation } from '#lib/actions/scrollAnimation.js';
 	import { tooltip } from 'svelte-tooltip-gca';
 	import { primaryTooltipTheme } from '#lib/tooltipThemes.js';
@@ -9,8 +10,8 @@
 
 <div
 	class="col-12 col-lg-5 skill-plate"
-	use:scrollAnimation={{ animation: 'ink-up', duration: 600 }}
-	use:tooltip={{ content: tip, placement: 'top', theme: primaryTooltipTheme }}
+	{@attach fromAction(scrollAnimation, () => ({ animation: 'ink-up', duration: 600 }))}
+	{@attach fromAction(tooltip, () => ({ content: tip, placement: 'top', theme: primaryTooltipTheme }))}
 >
 	<i class="{icon} skill-plate__icon" style:color={icon_color} aria-hidden="true"></i>
 	<h3 class="skill-plate__title" style:color={title_color}>{title}</h3>

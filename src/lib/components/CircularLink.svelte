@@ -1,4 +1,5 @@
 <script>
+	import { fromAction } from 'svelte/attachments';
 	import { tooltip } from 'svelte-tooltip-gca';
 	import { resolve as resolvePath } from '$app/paths';
 	import { primaryTooltipTheme } from '#lib/tooltipThemes.js';
@@ -21,7 +22,7 @@
 		target={external ? '_blank' : undefined}
 		rel={external ? 'noopener noreferrer' : undefined}
 		aria-label={title}
-		use:tooltip={{ content: title, placement: 'top', theme: primaryTooltipTheme }}
+		{@attach fromAction(tooltip, () => ({ content: title, placement: 'top', theme: primaryTooltipTheme }))}
 	>
 		<span class="social-plate__disc">
 			<i class={icon} aria-hidden="true"></i>

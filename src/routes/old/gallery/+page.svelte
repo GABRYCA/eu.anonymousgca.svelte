@@ -1,5 +1,6 @@
 <script>
 	import { scrollAnimation } from '#lib/actions/scrollAnimation.js';
+	import { fromAction } from 'svelte/attachments';
 </script>
 
 <div class="container">
@@ -10,7 +11,10 @@
 			<hr class="mb-5" />
 			<div class="row">
 				<div class="col">
-					<div class="row justify-content-center" use:scrollAnimation={{ animation: 'slide-up', duration: 1000 }}>
+					<div
+						class="row justify-content-center"
+						{@attach fromAction(scrollAnimation, () => ({ animation: 'slide-up', duration: 1000 }))}
+					>
 						<div class="col col-xxl-10">
 							<h2 class="h2">How did I get here?</h2>
 							<a href="/img/story-tfs/1%20-%20Unknown%20place.webp" target="_blank" rel="noopener noreferrer">
@@ -29,7 +33,10 @@
 
 					<hr class="mt-5 mb-5" />
 
-					<div class="row justify-content-center" use:scrollAnimation={{ animation: 'slide-up', duration: 1000 }}>
+					<div
+						class="row justify-content-center"
+						{@attach fromAction(scrollAnimation, () => ({ animation: 'slide-up', duration: 1000 }))}
+					>
 						<div class="col col-xxl-10">
 							<h2 class="h2">Cold night...</h2>
 							<a href="/img/story-tfs/2%20-%20Basics%20for%20surviving.webp" target="_blank" rel="noopener noreferrer"
@@ -48,7 +55,10 @@
 
 					<hr class="mt-5 mb-5" />
 
-					<div class="row justify-content-center" use:scrollAnimation={{ animation: 'slide-up', duration: 1000 }}>
+					<div
+						class="row justify-content-center"
+						{@attach fromAction(scrollAnimation, () => ({ animation: 'slide-up', duration: 1000 }))}
+					>
 						<div class="col col-xxl-10">
 							<h2 class="h2">Civilization on view...</h2>
 							<a href="/img/story-tfs/3%20-%20Some%20civilization.webp" target="_blank" rel="noopener noreferrer"

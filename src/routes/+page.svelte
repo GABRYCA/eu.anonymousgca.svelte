@@ -1,4 +1,5 @@
 <script>
+	import { fromAction } from 'svelte/attachments';
 	import Skill from '#lib/components/Skill.svelte';
 	import CircularLink from '#lib/components/CircularLink.svelte';
 	import RuleBand from '#lib/components/RuleBand.svelte';
@@ -13,14 +14,15 @@
 
 	const codeLines = [
 		"import { tooltip } from 'svelte-tooltip-gca';",
+		"import { fromAction } from 'svelte/attachments';",
 		"import { primaryTooltipTheme } from '#lib/tooltipThemes.js';",
 		'',
 		'<a href="https://github.com/GABRYCA"',
-		'  use:tooltip={{',
+		'  {@attach fromAction(tooltip, () => ({',
 		"    content: 'Open Github',",
 		"    placement: 'right',",
 		'    theme: primaryTooltipTheme',
-		'  }}>',
+		'  }))}>',
 		'  Github',
 		'</a>'
 	];
@@ -140,10 +142,17 @@
 
 <div class="home-page">
 	<section class="home-hero row justify-content-center align-items-center pb-5 pb-md-0" aria-labelledby="home-title">
-		<div class="col-12 col-lg-5 portrait-col" use:scrollAnimation={{ animation: 'ink-up', duration: 900 }}>
+		<div
+			class="col-12 col-lg-5 portrait-col"
+			{@attach fromAction(scrollAnimation, () => ({ animation: 'ink-up', duration: 900 }))}
+		>
 			<figure
 				class="portrait-plate"
-				use:tooltip={{ content: 'Hover to see it in color', placement: 'top', theme: primaryTooltipTheme }}
+				{@attach fromAction(tooltip, () => ({
+					content: 'Hover to see it in color',
+					placement: 'top',
+					theme: primaryTooltipTheme
+				}))}
 			>
 				<img
 					src={favicon}
@@ -163,21 +172,24 @@
 					><span
 						class="kinetic-word animate-text"
 						style="--i: 1;"
-						use:tooltip={{
+						{@attach fromAction(tooltip, () => ({
 							content: 'Gabriele Caretti, also known as AnonymousGCA',
 							placement: 'top',
 							theme: primaryTooltipTheme
-						}}>GABRYCA</span
+						}))}>GABRYCA</span
 					></span
 				>
 			</h1>
-			<p class="home-hero__lead" use:scrollAnimation={{ animation: 'fade-up', duration: 700, delay: 250 }}>
+			<p
+				class="home-hero__lead"
+				{@attach fromAction(scrollAnimation, () => ({ animation: 'fade-up', duration: 700, delay: 250 }))}
+			>
 				BSc graduate in Computer Science with experience on web and mobile development, Full-Stack.
 			</p>
 			<div
 				class="home-hero__actions"
 				aria-label="Homepage actions"
-				use:scrollAnimation={{ animation: 'fade-up', duration: 700, delay: 380 }}
+				{@attach fromAction(scrollAnimation, () => ({ animation: 'fade-up', duration: 700, delay: 380 }))}
 			>
 				<a class="home-hero__action home-hero__action--primary" href={resolve('/projects')}>Explore my projects</a>
 
@@ -191,7 +203,7 @@
 	<section
 		class="home-section home-band"
 		aria-labelledby="skills-title"
-		use:scrollAnimation={{ animation: 'fade-up', duration: 400 }}
+		{@attach fromAction(scrollAnimation, () => ({ animation: 'fade-up', duration: 400 }))}
 	>
 		<div class="section-head container">
 			<h2 class="section-head__title" id="skills-title">I am:</h2>
@@ -228,7 +240,7 @@
 		<div class="container">
 			<div
 				class="row justify-content-center text-center mt-4"
-				use:scrollAnimation={{ animation: 'zoom-in', duration: 350 }}
+				{@attach fromAction(scrollAnimation, () => ({ animation: 'zoom-in', duration: 350 }))}
 			>
 				<CircularLink link="https://discord.gg/RSp2CSuMny" icon="fab fa-discord" title="Open Discord" />
 
@@ -250,7 +262,7 @@
 		<div class="container">
 			<div
 				class="row justify-content-center text-center mt-4"
-				use:scrollAnimation={{ animation: 'zoom-in', duration: 350 }}
+				{@attach fromAction(scrollAnimation, () => ({ animation: 'zoom-in', duration: 350 }))}
 			>
 				<CircularLink link="https://github.com/GABRYCA" icon="fab fa-github" title="Open Github" />
 
@@ -268,7 +280,7 @@
 	<section
 		class="home-section home-work"
 		aria-labelledby="work-title"
-		use:scrollAnimation={{ animation: 'fade-up', duration: 450 }}
+		{@attach fromAction(scrollAnimation, () => ({ animation: 'fade-up', duration: 450 }))}
 	>
 		<div class="section-head container">
 			<h2 class="section-head__title" id="work-title">Selected work:</h2>
@@ -286,7 +298,11 @@
 						</span>
 						<span
 							class="work-row__badge"
-							use:tooltip={{ content: 'Visit the live site', placement: 'top', theme: primaryTooltipTheme }}>live</span
+							{@attach fromAction(tooltip, () => ({
+								content: 'Visit the live site',
+								placement: 'top',
+								theme: primaryTooltipTheme
+							}))}>live</span
 						>
 						<i class="fas fa-arrow-up-right-from-square work-row__arrow" aria-hidden="true"></i>
 					</a>
@@ -306,7 +322,11 @@
 						</span>
 						<span
 							class="work-row__badge"
-							use:tooltip={{ content: 'Published on npm', placement: 'top', theme: primaryTooltipTheme }}>npm</span
+							{@attach fromAction(tooltip, () => ({
+								content: 'Published on npm',
+								placement: 'top',
+								theme: primaryTooltipTheme
+							}))}>npm</span
 						>
 						<i class="fas fa-arrow-up-right-from-square work-row__arrow" aria-hidden="true"></i>
 					</a>
@@ -321,7 +341,11 @@
 						</span>
 						<span
 							class="work-row__badge"
-							use:tooltip={{ content: 'Exam grade: 30/30', placement: 'top', theme: primaryTooltipTheme }}>30/30</span
+							{@attach fromAction(tooltip, () => ({
+								content: 'Exam grade: 30/30',
+								placement: 'top',
+								theme: primaryTooltipTheme
+							}))}>30/30</span
 						>
 						<i class="fas fa-arrow-up-right-from-square work-row__arrow" aria-hidden="true"></i>
 					</a>
@@ -341,8 +365,11 @@
 						</span>
 						<span
 							class="work-row__badge"
-							use:tooltip={{ content: 'Exam grade: 30 e lode', placement: 'top', theme: primaryTooltipTheme }}
-							>30 e lode</span
+							{@attach fromAction(tooltip, () => ({
+								content: 'Exam grade: 30 e lode',
+								placement: 'top',
+								theme: primaryTooltipTheme
+							}))}>30 e lode</span
 						>
 						<i class="fas fa-arrow-up-right-from-square work-row__arrow" aria-hidden="true"></i>
 					</a>
@@ -357,8 +384,11 @@
 						</span>
 						<span
 							class="work-row__badge"
-							use:tooltip={{ content: 'Visual Studio Code extension', placement: 'top', theme: primaryTooltipTheme }}
-							>extension</span
+							{@attach fromAction(tooltip, () => ({
+								content: 'Visual Studio Code extension',
+								placement: 'top',
+								theme: primaryTooltipTheme
+							}))}>extension</span
 						>
 						<i class="fas fa-arrow-up-right-from-square work-row__arrow" aria-hidden="true"></i>
 					</a>
@@ -385,7 +415,7 @@
 	<section
 		class="home-section home-band"
 		aria-labelledby="proof-title"
-		use:scrollAnimation={{ animation: 'fade-up', duration: 450 }}
+		{@attach fromAction(scrollAnimation, () => ({ animation: 'fade-up', duration: 450 }))}
 	>
 		<div class="section-head container">
 			<h2 class="section-head__title" id="proof-title">Proof:</h2>
@@ -399,15 +429,15 @@
 							<span class="proof-code__file">svelte-tooltip-gca, in use on this site</span>
 							<span
 								class="proof-code__badge"
-								use:tooltip={{
+								{@attach fromAction(tooltip, () => ({
 									content: 'MIT licensed, published on npm',
 									placement: 'top',
 									theme: primaryTooltipTheme
-								}}>npm</span
+								}))}>npm</span
 							>
 						</div>
 						<pre class="proof-code__body"><code
-								>{#each codeLines as line, index (index)}<span class={['code-line', { 'code-line--import': index < 2 }]}
+								>{#each codeLines as line, index (index)}<span class={['code-line', { 'code-line--import': index < 3 }]}
 									>{line === '' ? '\u00A0' : line}</span
 								>{/each}</code
 							></pre>
@@ -436,11 +466,11 @@
 							>
 								<span
 									class="proof-stat__num"
-									use:tooltip={{
+									{@attach fromAction(tooltip, () => ({
 										content: '557 contributions counted on GitHub, Dec 2026',
 										placement: 'top',
 										theme: primaryTooltipTheme
-									}}>500+</span
+									}))}>500+</span
 								>
 								<span class="proof-stat__body">
 									<span class="proof-stat__title">Contributions to PrisonTeam/Prison</span>
@@ -485,7 +515,7 @@
 	<section
 		class="home-section home-utilities"
 		aria-labelledby="utilities-title"
-		use:scrollAnimation={{ animation: 'fade-up', duration: 450 }}
+		{@attach fromAction(scrollAnimation, () => ({ animation: 'fade-up', duration: 450 }))}
 	>
 		<div class="section-head container">
 			<h2 class="section-head__title" id="utilities-title">Utilities:</h2>
@@ -604,7 +634,7 @@
 	<section
 		class="home-section home-band"
 		aria-labelledby="timeline-title"
-		use:scrollAnimation={{ animation: 'fade-up', duration: 450 }}
+		{@attach fromAction(scrollAnimation, () => ({ animation: 'fade-up', duration: 450 }))}
 	>
 		<div class="section-head container">
 			<h2 class="section-head__title" id="timeline-title">Since 2018:</h2>
@@ -646,7 +676,7 @@
 	<section
 		class="home-section home-closing"
 		aria-labelledby="cta-title"
-		use:scrollAnimation={{ animation: 'fade-up', duration: 500 }}
+		{@attach fromAction(scrollAnimation, () => ({ animation: 'fade-up', duration: 500 }))}
 	>
 		<div class="container">
 			<div class="closing-plane">
