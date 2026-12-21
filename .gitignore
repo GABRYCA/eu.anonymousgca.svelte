@@ -15,6 +15,9 @@ AGENTS.md
 /.impeccable/
 /.vscode/
 
+# Bun incremental type-check cache (bun check -i, contains absolute paths)
+*.tsbuildinfo
+
 # Bun - keep BOTH lockfiles for Cloudflare Pages compat
 # bun.lock is the new text lockfile (Bun 1.4 default, committed)
 # bun.lockb is the legacy binary lockfile — keep empty file to trigger Cloudflare's Bun detection

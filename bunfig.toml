@@ -1,4 +1,4 @@
-# Bun 1.4.5 configuration
+# Bun 1.5.0 configuration
 # https://bun.sh/docs/runtime/bunfig
 
 [install]
@@ -16,3 +16,10 @@ bun = true
 
 [test]
 preload = []
+
+[lint]
+# typeAware = true   # also run the rules that need types
+
+[lint.rules]
+# "no-console" = "warn"
+# "eqeqeq" = ["error", "smart"]

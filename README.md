@@ -2,13 +2,13 @@
 
 Official AnonymousGCA's Website.
 
-Made with SvelteKit 3 + Svelte 5 + Bun 1.4.5.
+Made with SvelteKit 3 + Svelte 5 + Bun 1.5.0.
 
 🔗 [Live Website](https://www.anonymousgca.eu/)
 
 ## Stack
 
-- **Runtime / Package Manager:** [Bun 1.4.5](https://bun.sh)
+- **Runtime / Package Manager:** [Bun 1.5.0](https://bun.sh)
 - **Framework:** SvelteKit 3 + Svelte 5
 - **Build:** Vite 8 (Rolldown) running under Bun runtime
 - **Adapter:** `@sveltejs/adapter-static`
@@ -20,8 +20,11 @@ Made with SvelteKit 3 + Svelte 5 + Bun 1.4.5.
 # Svelte diagnostics + JS typecheck (svelte-check + `bun check --no-script`)
 bun run check
 
-# Fast JS typecheck via Bun 1.4.5's built-in checker
+# Fast incremental JS typecheck via Bun 1.5's built-in checker (rechecks only affected files)
 bun run check:types
+
+# Built-in lint (new in Bun 1.5, recommended ESLint and typescript-eslint rules)
+bun run lint
 
 # Dependency vulnerability audit (Bun's built-in advisory check)
 bun run audit
@@ -34,7 +37,7 @@ bun fmt               # format the whole tree
 
 ## Developing
 
-Requires **Bun ≥1.4.5**
+Requires **Bun ≥1.5.0**
 
 ```bash
 # install dependencies
@@ -63,7 +66,7 @@ bun --bun vite preview --host --port 3000
 
 ### Docker
 
-The multi-stage `Dockerfile` uses Bun 1.4.5's `bun pm fetch` to populate the install cache before copying source, then installs offline with `--frozen-lockfile`. The runtime stage serves the adapter-static `build` directory through `vite preview --outDir build`.
+The multi-stage `Dockerfile` uses Bun 1.5.0's `bun pm fetch` to populate the install cache before copying source, then installs offline with `--frozen-lockfile`. The runtime stage serves the adapter-static `build` directory through `scripts/preview-static.mjs` under `Bun.serve`.
 
 ```bash
 docker build -t anonymousgca-website .
@@ -73,8 +76,8 @@ docker run --rm -p 3000:3000 anonymousgca-website
 ### DEBUG: Error `vite: command not found`
 
 ```
-Detected tools: bun@1.4.5, nodejs@22.16.0
-Installing Bun v1.4.5...
+Detected tools: bun@1.5.0, nodejs@22.16.0
+Installing Bun v1.5.0...
 Executing user command: bun run build
 $ vite build
 bun: command not found: vite
@@ -100,7 +103,7 @@ The repo includes **both** `bun.lock` (text, primary) and an **empty `bun.lockb`
 
 | Variable                  | Value   | Type                                                                                                                   |
 | ------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `BUN_VERSION`             | `1.4.5` | Plaintext                                                                                                              |
+| `BUN_VERSION`             | `1.5.0` | Plaintext                                                                                                              |
 | `SKIP_DEPENDENCY_INSTALL` | `true`  | Plaintext _(optional but recommended — prevents Cloudflare from running `npm install` when it mis-detects `bun.lock`)_ |
 
 ### Verify

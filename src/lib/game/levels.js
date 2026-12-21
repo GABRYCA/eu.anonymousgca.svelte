@@ -337,7 +337,7 @@ export const LEVELS = [
  */
 export function validateLevels() {
 	const problems = [];
-	LEVELS.forEach((lv, i) => {
+	LEVELS.forEach((lv) => {
 		for (const p of validateMap(lv.map)) problems.push(`[${lv.id}] ${p}`);
 		if (!isWalkableTile(lv.map, lv.spawn.x, lv.spawn.y))
 			problems.push(`[${lv.id}] spawn (${lv.spawn.x},${lv.spawn.y}) is solid`);

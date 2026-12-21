@@ -1,5 +1,5 @@
 # Build
-FROM oven/bun:1.4.5-alpine AS builder
+FROM oven/bun:1.5.0-alpine AS builder
 WORKDIR /app
 
 # Copy lockfile and manifest
@@ -18,7 +18,7 @@ RUN bun run build
 # (scripts/preview-static.mjs). Vite preview is not used here: with the
 # SvelteKit plugin it needs the .svelte-kit server build, and without it it
 # soft-404s unknown paths as 200.
-FROM oven/bun:1.4.5-alpine AS runtime
+FROM oven/bun:1.5.0-alpine AS runtime
 WORKDIR /app
 
 COPY --from=builder /app/build ./build

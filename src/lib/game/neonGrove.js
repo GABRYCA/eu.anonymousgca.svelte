@@ -65,7 +65,6 @@ export function createNeonGrove(onHud = () => {}) {
 
 	/** @type {GameMode} */
 	let mode = 'title';
-	let frame = 0;
 	let anim = 0;
 	let moveCooldown = 0;
 	let lavaCooldown = 0;
@@ -1326,7 +1325,7 @@ export function createNeonGrove(onHud = () => {}) {
 		}
 	}
 
-	function processHeldMovement(dt) {
+	function processHeldMovement(_dt) {
 		if (mode !== 'play') return;
 		let dx = 0;
 		let dy = 0;
@@ -2325,7 +2324,6 @@ export function createNeonGrove(onHud = () => {}) {
 			const dt = Math.min(0.05, (ts - last) / 1000 || 0.016);
 			last = ts;
 			anim += dt;
-			frame += 1;
 			if (moveCooldown > 0) moveCooldown -= dt;
 			if (lavaCooldown > 0) lavaCooldown -= dt;
 			if (flash > 0) flash -= dt;

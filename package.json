@@ -1,10 +1,10 @@
 {
 	"name": "anonymousgca-website",
-	"version": "1.9.28",
+	"version": "1.9.29",
 	"private": true,
-	"packageManager": "bun@1.4.5",
+	"packageManager": "bun@1.5.0",
 	"engines": {
-		"bun": ">=1.4.5"
+		"bun": ">=1.5.0"
 	},
 	"trustedDependencies": [
 		"esbuild"
@@ -17,7 +17,8 @@
 		"verify:countries": "bun scripts/verify-salary-countries.mjs",
 		"preview": "vite preview",
 		"check": "svelte-kit sync && bun --no-env-file check --no-script && svelte-check --tsconfig ./jsconfig.json",
-		"check:types": "bun --no-env-file check --no-script",
+		"check:types": "bun --no-env-file check --no-script -i",
+		"lint": "bun lint --no-script",
 		"audit": "bun audit",
 		"format": "bun fmt --check --changed",
 		"format:write": "bun fmt --changed"
