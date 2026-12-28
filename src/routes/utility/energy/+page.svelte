@@ -1061,7 +1061,7 @@
 						<div class="card-header energy-card__head">
 							<h2 class="h5 mb-0">
 								{#if range === '3g'}
-									<i class="fas fa-table-list me-2 text-accent"></i>Prezzi per ora · {selected
+									<i class="fas fa-table-list me-2 text-accent"></i>Prezzo orario · {selected
 										? dayLabel(selected.date)
 										: ''}
 								{:else if range === '12m'}
