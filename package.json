@@ -1,6 +1,6 @@
 {
 	"name": "anonymousgca-website",
-	"version": "1.9.31",
+	"version": "1.9.32",
 	"private": true,
 	"packageManager": "bun@1.5.0",
 	"engines": {
@@ -24,16 +24,16 @@
 		"format:write": "bun fmt --changed"
 	},
 	"devDependencies": {
-		"@fontsource-variable/archivo": "^6.0.1",
+		"@fontsource-variable/archivo": "^6.0.3",
 		"@fontsource-variable/roboto": "^6.0.1",
 		"@fontsource-variable/roboto-mono": "^6.0.1",
 		"@fortawesome/fontawesome-free": "^7.3.1",
-		"@sveltejs/adapter-static": "4.0.2",
-		"@sveltejs/kit": "3.7.0",
+		"@sveltejs/adapter-static": "4.0.3",
+		"@sveltejs/kit": "3.7.1",
 		"@sveltejs/vite-plugin-svelte": "^7.4.0",
 		"bootstrap": "^5.3.9",
 		"super-sitemap": "^2.0.6",
-		"svelte": "^5.63.0",
+		"svelte": "^5.64.0",
 		"svelte-check": "^4.8.2",
 		"svelte-tooltip-gca": "^1.2.0",
 		"typescript": "^6.0.3",
